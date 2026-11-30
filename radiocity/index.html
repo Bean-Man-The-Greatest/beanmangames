@@ -1,0 +1,2456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio City</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f1220;font-family:'Segoe UI',system-ui,sans-serif;color:#eef0ff;user-select:none}
+canvas{position:fixed;inset:0;display:block}
+.hidden{display:none!important}
+button{font:inherit;font-size:14px;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;background:#2a3052;color:#eef0ff;transition:background .12s,transform .08s}
+button:hover{background:#3a4278}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1ed760;color:#062611;font-weight:700}
+button.primary:hover{background:#3be47a}
+button.warn{background:#6a2a36}
+button.warn:hover{background:#8c3646}
+button.on{background:#f2c14e;color:#2a1e00}
+input[type=text]{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #3a4270;background:#151a30;color:#eef0ff;width:100%}
+.panel{background:rgba(17,21,40,.93);border:1px solid rgba(255,255,255,.08);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5;padding:20px}
+.logo{font-size:64px;font-weight:900;letter-spacing:-2px;line-height:1;text-shadow:0 4px 0 #0008}
+.logo span{color:#f2c14e}
+.sub{opacity:.8;max-width:560px;text-align:center;line-height:1.45}
+.setup{width:min(560px,100%);padding:18px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.45}
+.setup code{background:#0c1022;padding:2px 6px;border-radius:6px;user-select:text}
+.muted{opacity:.65;font-size:13px}
+#cities .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;width:min(1100px,100%);max-height:68vh;overflow:auto;padding:6px}
+.city{padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .1s}
+.city:hover{transform:translateY(-3px);border-color:#f2c14e66}
+.city .cov{aspect-ratio:1;border-radius:10px;background:#222 center/cover;position:relative}
+.city .cov b{position:absolute;left:6px;bottom:6px;background:#000a;padding:2px 7px;border-radius:7px;font-size:12px;font-weight:600}
+.city .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar{position:fixed;left:10px;right:10px;top:10px;height:46px;display:flex;align-items:center;gap:14px;padding:0 12px;z-index:3;font-size:14px}
+#topbar .stat{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#topbar .stat b{font-size:16px}
+#topbar .grow{flex:1;min-width:10px}
+#topbar .cname{font-weight:800;font-size:16px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.speed button{padding:5px 9px;border-radius:8px}
+#toolbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;padding:8px;z-index:3}
+#toolbar button{display:flex;flex-direction:column;align-items:center;min-width:60px;padding:6px 5px;font-size:12px;gap:1px}
+#toolbar button .ic{font-size:22px}
+#toolbar button .c{opacity:.75;font-size:11px}
+#side{position:fixed;right:10px;top:66px;width:320px;padding:14px;z-index:3;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 170px);overflow:auto}
+#demand{position:fixed;left:10px;top:66px;padding:10px 12px;z-index:3;font-size:12px;width:170px}
+.dbar{display:flex;align-items:center;gap:6px;margin:4px 0}
+.dbar i{flex:1;height:7px;border-radius:4px;background:#2a3052;overflow:hidden;display:block}
+.dbar i u{display:block;height:100%;background:#7dd87d}
+.bname{font-weight:800;font-size:18px;line-height:1.2}
+.btype{opacity:.7;font-size:13px}
+.song{display:flex;gap:10px;align-items:center;background:#0d1124;border-radius:10px;padding:8px}
+.song img,.song .art{width:52px;height:52px;border-radius:7px;object-fit:cover;flex:none;background:#333}
+.song .t{font-weight:700;font-size:14px;line-height:1.2}
+.song .a{opacity:.7;font-size:12px}
+.song .tx{flex:1;min-width:0}
+.song .tx div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}
+.bad{color:#ff8f8f}.good{color:#8fe39a}
+#np{position:fixed;left:10px;bottom:12px;width:300px;padding:8px;z-index:4;display:flex;gap:10px;align-items:center}
+#np img{width:46px;height:46px;border-radius:7px;object-fit:cover;background:#333;flex:none}
+#np .tx{flex:1;min-width:0;font-size:12px}
+#np .tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .t{font-weight:700;font-size:13px}
+#np .msg{color:#ffb36b;white-space:normal!important;font-size:11px}
+#np input{width:100%;accent-color:#1ed760;height:12px}
+#np .lyr{color:#ffe14f;font-style:italic;font-size:11.5px;white-space:normal!important;line-height:1.3}
+#np button{padding:6px 9px}
+#toasts{position:fixed;left:10px;bottom:84px;display:flex;flex-direction:column-reverse;gap:6px;z-index:6;width:330px;pointer-events:none}
+.toast{padding:8px 12px;font-size:13px;line-height:1.35;animation:tin .25s ease-out;transition:opacity .5s}
+@keyframes tin{from{transform:translateX(-20px);opacity:0}}
+#tip{position:fixed;pointer-events:none;z-index:9;padding:6px 10px;font-size:12px;line-height:1.35;max-width:280px}
+#ipanel{position:fixed;right:0;top:0;bottom:0;width:390px;z-index:3;border-radius:0;display:flex;flex-direction:column}
+#ipanel .head{padding:14px 14px 8px;display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;gap:6px;padding:0 14px 8px}
+.tabs button{flex:1;padding:7px}
+#ibody{flex:1;overflow:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px}
+#itop{position:fixed;left:12px;top:12px;z-index:3;display:flex;gap:10px;align-items:center}
+#itop .stat{padding:8px 12px;font-weight:700}
+.res{padding:10px;background:#0d1124;border-radius:12px;display:flex;flex-direction:column;gap:6px;border:1px solid transparent}
+.res.sel{border-color:#f2c14e}
+.res .top{display:flex;gap:10px;align-items:center}
+.res .top img{width:54px;height:54px;border-radius:50%;background:#1d2340}
+.res .nm{font-weight:800;font-size:15px}
+.res .tr{font-size:12px;opacity:.75}
+.res .quote{font-style:italic;font-size:12.5px;opacity:.9;background:#161c38;border-radius:8px;padding:6px 8px}
+.need{display:grid;grid-template-columns:76px 1fr 30px;align-items:center;gap:6px;font-size:12px}
+.need i{height:7px;border-radius:4px;background:#262c4c;overflow:hidden;display:block}
+.need i u{display:block;height:100%}
+.hap{font-size:13px;font-weight:700}
+.wants{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.wants div.done{opacity:.6;text-decoration:line-through}
+.prefs{display:flex;flex-wrap:wrap;gap:4px;font-size:11.5px}
+.chip{background:#20274a;border-radius:20px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px}
+.chip.like{background:#1f3b2a}.chip.no{background:#4a2026}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid #fff5}
+h4{margin:6px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.swatches button{width:34px;height:34px;padding:0;border-radius:9px;border:2px solid transparent;position:relative}
+.swatches button.cur{border-color:#fff}
+.swatches button .heart{position:absolute;right:-5px;top:-7px;font-size:12px}
+.pats button{padding:5px 9px;font-size:12px}
+.cat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cat button{display:flex;flex-direction:column;align-items:center;padding:6px 4px;font-size:11.5px;gap:2px;position:relative;line-height:1.15;text-align:center}
+.cat button canvas{width:56px;height:46px}
+.cat button .pr{opacity:.75}
+.cat button .bd{position:absolute;right:4px;top:3px;font-size:11px}
+.cat button.on{outline:2px solid #f2c14e}
+#modal{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center}
+#modal .box{width:min(560px,94vw);max-height:84vh;display:flex;flex-direction:column;padding:16px;gap:10px}
+#modal .list{overflow:auto;display:flex;flex-direction:column;gap:4px}
+.trk{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:9px;cursor:pointer;background:#141936}
+.trk:hover{background:#252c58}
+.trk img{width:38px;height:38px;border-radius:5px;object-fit:cover;background:#333}
+.trk .tx{flex:1;min-width:0;font-size:13px}
+.trk .tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk .used{font-size:11px;opacity:.7;text-align:right;max-width:130px}
+#pop{position:fixed;z-index:10;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:180px}
+#loading .spin{width:44px;height:44px;border-radius:50%;border:5px solid #fff2;border-top-color:#f2c14e;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.keys{font-size:12px;opacity:.6}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="title" class="screen">
+  <div class="logo">RADIO <span>CITY</span></div>
+  <div class="sub">Every Spotify playlist is a city. Every building plays its own song from it. Build homes, shops and cafés, walk inside to refurbish them, and keep your picky citizens happy.</div>
+  <div class="setup panel" id="setupBox"></div>
+</div>
+
+<div id="cities" class="screen hidden">
+  <div class="logo" style="font-size:42px">RADIO <span>CITY</span></div>
+  <div class="sub">Pick a playlist to found (or visit) its city.</div>
+  <div class="grid" id="cityGrid"></div>
+  <div class="row"><button id="btnLogout">Log out of Spotify</button></div>
+</div>
+
+<div id="loading" class="screen hidden"><div class="spin"></div><div id="loadMsg">Loading...</div></div>
+
+<div id="hud" class="hidden">
+  <div id="topbar" class="panel"></div>
+  <div id="demand" class="panel"></div>
+  <div id="toolbar" class="panel"></div>
+  <div id="side" class="panel hidden"></div>
+</div>
+
+<div id="inside" class="hidden">
+  <div id="itop"></div>
+  <div id="ipanel" class="panel"></div>
+</div>
+
+<div id="np" class="panel hidden"></div>
+<div id="toasts"></div>
+<div id="tip" class="panel hidden"></div>
+<div id="pop" class="panel hidden"></div>
+<div id="modal" class="hidden"></div>
+
+<script>
+'use strict';
+// =====================================================================
+//  basics
+// =====================================================================
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+}
+addEventListener('resize', resize); resize();
+
+function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = Math.random;
+const pick = (a, r = R) => a[Math.floor(r() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString();
+function shuffle(a, r = R) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function hexToRgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function shade(h, f) { const [r, g, b] = hexToRgb(h); const m = v => Math.round(clamp(f < 0 ? v * (1 + f) : v + (255 - v) * f, 0, 255)); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+function mix(a, b, t) { const A = hexToRgb(a), B = hexToRgb(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`; }
+
+function rr(c, x, y, w, h, r, f) { c.fillStyle = f; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); else c.rect(x, y, w, h); c.fill(); }
+function circ(c, x, y, r, f) { c.fillStyle = f; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); }
+function poly(c, pts, f, stroke) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.stroke(); } }
+function shadowE(c, x, y, w) { c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, y, w, w * 0.16, 0, 0, 7); c.fill(); }
+
+const imgCache = {};
+function img(url) { if (!url) return null; let i = imgCache[url]; if (!i) { i = imgCache[url] = new Image(); i.src = url; } return i.complete && i.naturalWidth ? i : null; }
+
+// generated cover art for demo tracks
+function makeCover(seed) {
+  const r = rng(hash(seed)), c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const h1 = Math.floor(r() * 360), h2 = (h1 + 60 + r() * 140) % 360;
+  const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, `hsl(${h1},70%,55%)`); gr.addColorStop(1, `hsl(${h2},65%,30%)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  for (let k = 0; k < 5; k++) { g.fillStyle = `hsla(${(h1 + k * 40) % 360},80%,75%,.35)`; g.beginPath(); g.arc(r() * 128, r() * 128, 10 + r() * 40, 0, 7); g.fill(); }
+  return c.toDataURL();
+}
+
+// =====================================================================
+//  storage (this browser's localStorage - the page runs as a plain file)
+// =====================================================================
+const Store = {
+  async load(key) { try { const t = localStorage.getItem('rc.' + key); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
+  async save(key, obj) {
+    try { localStorage.setItem('rc.' + key, JSON.stringify(obj)); }
+    catch (e) { if (!Store.warned) { Store.warned = true; toast('⚠ Could not save - the browser blocked storage for this file.'); } }
+  },
+};
+// =====================================================================
+//  Spotify (Authorization Code + PKCE, Web Playback SDK in this tab)
+// =====================================================================
+const SP_SCOPES = 'streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-library-read user-read-playback-state user-modify-playback-state';
+// A plain file can't be a redirect target, so Spotify sends the login to DeadAir's registered
+// loopback address (nothing listens there) and the player pastes that address back in.
+const SP_REDIRECT = 'http://127.0.0.1:8888/callback';
+const DEFAULT_CLIENT_ID = '3f17bc929479447a8d854450af2ff897'; // the user's own Spotify app (same as DeadAir)
+const SP = { clientId: '', source: '', access: '', refresh: '', expires: 0, deviceId: null, sdkReady: false, player: null, premiumMissing: false, extDev: null, lastDev: null, sdkError: '' };
+
+function b64url(bytes) { let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function spLogin() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem('rc.pkce', JSON.stringify({ verifier, state }));
+  try { localStorage.setItem('rc.pkce', JSON.stringify({ verifier, state })); } catch (e) { }
+  const url = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    response_type: 'code', client_id: SP.clientId, scope: SP_SCOPES, redirect_uri: SP_REDIRECT,
+    code_challenge_method: 'S256', code_challenge: challenge, state,
+  });
+  window.open(url, '_blank'); renderSetup(true);
+}
+// the login tab ends on "can't reach 127.0.0.1"; its address holds the code
+async function spPasted(text) {
+  let q;
+  try { q = new URL(text.trim()).searchParams; } catch (e) { throw new Error("That isn't the address from the login tab."); }
+  if (q.get('error')) throw new Error('Spotify login was cancelled.');
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('rc.pkce') || sessionStorage.getItem('rc.pkce') || 'null'); } catch (e) { }
+  if (!q.get('code') || !saved || saved.state !== q.get('state')) throw new Error('That login address is from an older attempt - press Connect again.');
+  await spTokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: SP_REDIRECT, client_id: SP.clientId, code_verifier: saved.verifier });
+  try { localStorage.removeItem('rc.pkce'); } catch (e) { }
+}
+async function spTokenReq(form) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Spotify login error: ' + (j.error_description || j.error || r.status));
+  SP.access = j.access_token; SP.expires = Date.now() + (j.expires_in - 60) * 1000;
+  if (j.refresh_token) SP.refresh = j.refresh_token;
+  try { localStorage.setItem('rc.refresh', SP.refresh); } catch (e) { }
+}
+async function spAccess() {
+  if (!SP.access || Date.now() > SP.expires) {
+    if (!SP.refresh) throw new Error('Not logged in to Spotify');
+    await spTokenReq({ grant_type: 'refresh_token', refresh_token: SP.refresh, client_id: SP.clientId });
+  }
+  return SP.access;
+}
+async function spFetch(method, path, body) {
+  let r;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const tok = await spAccess();
+    const headers = { Authorization: 'Bearer ' + tok };
+    if (body) headers['Content-Type'] = 'application/json';
+    r = await fetch(path.startsWith('http') ? path : 'https://api.spotify.com/v1' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401 && attempt === 0) { SP.expires = 0; continue; }
+    if (r.status === 429) { await sleep(Math.min(+(r.headers.get('Retry-After') || 2), 10) * 1000); continue; }
+    break;
+  }
+  return r;
+}
+async function spJson(path) {
+  const r = await spFetch('GET', path); const t = await r.text();
+  if (!r.ok) throw new Error('Spotify ' + r.status + ': ' + t.slice(0, 160));
+  return t ? JSON.parse(t) : {};
+}
+const bestImg = ims => !ims || !ims.length ? '' : (ims.find(i => i.width && i.width <= 320) || ims[ims.length - 1] || ims[0]).url;
+async function spPlaylists() {
+  const list = [{ id: 'liked', name: 'Liked Songs', count: -1, img: '' }];
+  let url = '/me/playlists?limit=50';
+  while (url && list.length < 250) {
+    const j = await spJson(url);
+    for (const p of j.items || []) {
+      if (!p || !p.id) continue;
+      const tot = (p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? -1;
+      list.push({ id: p.id, name: p.name || '?', count: tot, img: bestImg(p.images) });
+    }
+    url = j.next;
+  }
+  return list;
+}
+async function spTracks(id) {
+  let url = id === 'liked' ? '/me/tracks?limit=50' : '/playlists/' + id + '/items?limit=100';
+  if (id !== 'liked') { const pr = await spFetch('GET', url); if (!pr.ok) url = '/playlists/' + id + '/tracks?limit=100'; }
+  const out = [], seen = new Set();
+  while (url && out.length < 500) {
+    const j = await spJson(url);
+    for (const it of j.items || []) {
+      const t = it && (it.item && typeof it.item === 'object' ? it.item : it.track);
+      if (!t || t.is_local || !t.uri || !t.uri.startsWith('spotify:track:') || seen.has(t.uri)) continue;
+      seen.add(t.uri);
+      out.push({ uri: t.uri, name: t.name || '?', artist: (t.artists || []).map(a => a.name).join(', '), dur: Math.max(10000, t.duration_ms || 180000), album: (t.album && t.album.uri) || '', img: bestImg(t.album && t.album.images) });
+    }
+    url = j.next;
+  }
+  return out;
+}
+function spInitPlayer() {
+  if (SP.player || window.__sdkLoading) return;
+  window.__sdkLoading = true;
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    const p = new Spotify.Player({ name: 'Radio City', getOAuthToken: cb => spAccess().then(cb).catch(() => { }), volume: Music.vol });
+    p.addListener('ready', ({ device_id }) => { SP.deviceId = device_id; SP.sdkReady = true; SP.sdkError = ''; Music.force = !!Music.target; renderNP(); });
+    p.addListener('not_ready', () => { SP.sdkReady = false; });
+    p.addListener('initialization_error', e => { SP.sdkError = 'In-browser player unavailable (' + e.message + ') - using your Spotify app instead'; renderNP(); });
+    p.addListener('authentication_error', e => { SP.sdkError = 'In-browser player login failed - using your Spotify app instead'; renderNP(); });
+    p.addListener('account_error', () => { SP.premiumMissing = true; renderNP(); });
+    // keep our song clock on the real playback position so sing-alongs land on the right line
+    p.addListener('player_state_changed', s => {
+      if (!s || s.paused || !Music.cur || SP.lastDev !== SP.deviceId) return;
+      const lag = s.timestamp ? clamp(Date.now() - s.timestamp, 0, 3000) : 0;
+      Music.startedAt = performance.now() - (s.position + lag);
+    });
+    p.connect();
+    SP.player = p;
+  };
+  const s = document.createElement('script'); s.src = 'https://sdk.scdn.co/spotify-player.js'; document.head.appendChild(s);
+}
+async function spFindDevice() {
+  const j = await spJson('/me/player/devices');
+  let pickD = null;
+  for (const d of j.devices || []) { if (d.is_restricted || d.id === SP.deviceId) continue; if (!pickD || d.is_active) pickD = d; }
+  SP.extDev = pickD ? pickD.id : null;
+  return SP.extDev;
+}
+async function spPlay(t, pos) {
+  let dev = SP.sdkReady ? SP.deviceId : (SP.extDev || await spFindDevice());
+  if (!dev) throw new Error(SP.premiumMissing ? 'Spotify Premium is needed to play songs.' : 'No Spotify player yet - wait a moment, or open Spotify on this PC or your phone.');
+  const inBrowser = dev === SP.deviceId;
+  // desktop apps sometimes ignore a bare uris play, so start inside the album there
+  const body = !inBrowser && t.album ? { context_uri: t.album, offset: { uri: t.uri }, position_ms: pos } : { uris: [t.uri], position_ms: pos };
+  const r = await spFetch('PUT', '/me/player/play?device_id=' + encodeURIComponent(dev), body);
+  if (!r.ok) {
+    const tx = await r.text();
+    if (r.status === 403 && /premium/i.test(tx)) SP.premiumMissing = true;
+    if (r.status === 404) { SP.extDev = null; if (inBrowser) SP.sdkReady = false; }
+    throw new Error('Spotify ' + r.status + ': ' + tx.slice(0, 120));
+  }
+  SP.lastDev = dev;
+  if (inBrowser && !SP.repeatSet) { SP.repeatSet = true; spFetch('PUT', '/me/player/repeat?state=track&device_id=' + encodeURIComponent(dev)).catch(() => { }); }
+}
+async function spPause() {
+  if (!SP.lastDev) return;
+  if (SP.lastDev === SP.deviceId && SP.player) { await SP.player.pause().catch(() => { }); }
+  else await spFetch('PUT', '/me/player/pause?device_id=' + encodeURIComponent(SP.lastDev)).catch(() => { });
+  SP.lastDev = null;
+}
+
+// =====================================================================
+//  lyrics: time-synced LRC from LRCLIB (same source and matching as DeadAir), cached in localStorage
+// =====================================================================
+const Lyrics = {
+  raw: {}, parsed: {}, queue: [], busy: false, saveT: 0,
+  init() { try { this.raw = JSON.parse(localStorage.getItem('rc.lyrics') || '{}') || {}; } catch (e) { this.raw = {}; } },
+  save() {
+    const keys = Object.keys(this.raw);
+    for (let k = 0; k < keys.length - 400; k++) delete this.raw[keys[k]]; // keep the cache small
+    try { localStorage.setItem('rc.lyrics', JSON.stringify(this.raw)); } catch (e) { }
+  },
+  request(t) {
+    if (!t || t.uri in this.raw || this.queue.some(q => q.uri === t.uri)) return;
+    if (t.uri.startsWith('demo:')) { this.raw[t.uri] = demoLyrics(t); return; }
+    this.queue.push(t); this.pump();
+  },
+  async pump() {
+    if (this.busy) return;
+    this.busy = true;
+    while (this.queue.length) {
+      const t = this.queue.shift();
+      let lrc = '';
+      try { lrc = await this.fetch(t, t.name); if (!lrc && cleanName(t.name) !== t.name) lrc = await this.fetch(t, cleanName(t.name)); }
+      catch (e) { lrc = null; }
+      if (lrc !== null) { this.raw[t.uri] = lrc; delete this.parsed[t.uri]; if (++this.saveT % 5 === 0 || !this.queue.length) this.save(); }
+      await sleep(350);
+    }
+    this.busy = false;
+  },
+  async fetch(t, name) {
+    const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: name, artist_name: t.artist.split(', ')[0] }));
+    if (!r.ok) throw new Error('lrclib ' + r.status);
+    const want = t.dur / 1000; let best = '', bestDiff = 6;
+    for (const x of await r.json()) {
+      if (typeof x.syncedLyrics !== 'string') continue;
+      const d = Math.abs((x.duration || 0) - want);
+      if (d < bestDiff) { bestDiff = d; best = x.syncedLyrics; }
+    }
+    return best;
+  },
+  lines(t) {
+    const lrc = t && this.raw[t.uri];
+    if (!lrc) return null;
+    if (!this.parsed[t.uri]) {
+      const out = [];
+      for (const l of lrc.split('\n')) {
+        const tags = [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)], text = l.replace(/\[[^\]]*\]/g, '').trim();
+        for (const m of tags) out.push({ t: +m[1] * 60 + parseFloat(m[2]), text });
+      }
+      out.sort((a, b) => a.t - b.t);
+      this.parsed[t.uri] = out;
+    }
+    return this.parsed[t.uri];
+  },
+  // index of the line being sung at `sec`, or -1
+  at(t, sec) {
+    const ls = this.lines(t); if (!ls || !ls.length) return -1;
+    let lo = 0, hi = ls.length - 1, f = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (ls[m].t <= sec) { f = m; lo = m + 1; } else hi = m - 1; }
+    return f;
+  },
+};
+const cleanName = n => n.replace(/\s*[\(\[].*?[\)\]]/g, '').replace(/\s+-\s+.*$/, '').trim() || n;
+// the demo songs are made up, so they get made-up lyrics
+function demoLyrics(t) {
+  const r = rng(hash(t.uri + 'lyr')), title = cleanName(t.name), low = title.toLowerCase();
+  const bank = [`Meet me down at ${title}`, `We were dancing on the rooftops`, `Turn the radio up tonight`, `Every street light knows your name`, `${title}, oh-oh-oh`,
+    `I can hear the city humming`, `Hold on, hold on`, `Singing ${low} all night long`, `The windows glowing gold`, `Na na na, na na na`, `We don't have to go home`,
+    `Ooh, ${low}`, `Your song is on again`, `Late night, neon light`, `Take me back to ${title}`, `La la la, la la la`];
+  let s = '', time = 6 + r() * 6;
+  const chorus = [pick(bank, r), pick(bank, r), `${title}, ${low}`];
+  while (time < t.dur / 1000 - 5) {
+    const verse = r() < 0.45 ? chorus : [pick(bank, r), pick(bank, r), pick(bank, r)];
+    for (const line of verse) { const m = Math.floor(time / 60), sec = (time % 60).toFixed(2).padStart(5, '0'); s += `[${String(m).padStart(2, '0')}:${sec}]${line}\n`; time += 3.2 + r() * 1.6; }
+    s += `[${String(Math.floor(time / 60)).padStart(2, '0')}:${(time % 60).toFixed(2).padStart(5, '0')}]\n`; time += 4 + r() * 8;
+  }
+  return s;
+}
+
+// =====================================================================
+//  demo synth (offline cities get generated songs)
+// =====================================================================
+const Synth = {
+  ac: null, master: null, sfx: null, timer: null, seq: null, noise: null,
+  ensure() {
+    if (!this.ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      this.ac = new AC(); this.master = this.ac.createGain(); this.master.connect(this.ac.destination);
+      this.sfx = this.ac.createGain(); this.sfx.gain.value = 0.25; this.sfx.connect(this.ac.destination);
+      const n = this.ac.createBuffer(1, this.ac.sampleRate, this.ac.sampleRate), d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.noise = n; this.setVol();
+    }
+    if (this.ac.state === 'suspended') this.ac.resume();
+    return true;
+  },
+  setVol() { if (this.master) this.master.gain.value = Music.muted ? 0 : Music.vol * 0.45; },
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; this.seq = null; },
+  play(t, posMs) {
+    if (!this.ensure()) return;
+    this.stop();
+    const r = rng(hash(t.uri));
+    const bpm = 76 + Math.floor(r() * 64), minor = r() < 0.5;
+    const scale = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+    const prog = pick([[0, 5, 3, 4], [0, 3, 4, 4], [0, 4, 5, 3], [5, 3, 0, 4], [0, 0, 3, 4], [0, 2, 3, 4], [0, 6, 5, 4]], r);
+    const s = {
+      bpm, scale, prog, root: 45 + Math.floor(r() * 10), step: 60 / bpm / 4,
+      wave: pick(['triangle', 'square', 'sawtooth', 'sine'], r), pad: pick(['sine', 'triangle'], r),
+      lead: Array.from({ length: 32 }, () => r() < 0.5 ? Math.floor(r() * 8) : -1),
+      bass: Array.from({ length: 16 }, (_, i) => i % 4 === 0 || r() < 0.2),
+      kick: Array.from({ length: 16 }, (_, i) => i % 8 === 0 || (i % 4 === 0 && r() < 0.5) || r() < 0.06),
+      snare: Array.from({ length: 16 }, (_, i) => i % 8 === 4),
+      hat: Array.from({ length: 16 }, (_, i) => i % 2 === 0 || r() < 0.3), swing: r() < 0.4,
+    };
+    s.n = Math.floor(posMs / 1000 / s.step); s.next = this.ac.currentTime + 0.06;
+    this.seq = s;
+    this.timer = setInterval(() => this.sched(), 25);
+  },
+  sched() {
+    const s = this.seq; if (!s) return;
+    while (s.next < this.ac.currentTime + 0.12) { this.stepNote(s, s.n, s.next + (s.swing && s.n % 2 ? s.step * 0.18 : 0)); s.n++; s.next += s.step; }
+  },
+  deg(s, d) { const o = Math.floor(d / 7); return s.scale[((d % 7) + 7) % 7] + 12 * o; },
+  stepNote(s, n, t) {
+    const i = n % 16, bar = Math.floor(n / 16) % 4, ch = s.prog[bar], f = m => 440 * Math.pow(2, (m - 69) / 12);
+    if (i === 0) for (const k of [0, 2, 4]) this.tone(f(s.root + 12 + this.deg(s, ch + k)), t, s.step * 15, s.pad, 0.035, 0.3);
+    if (s.bass[i]) this.tone(f(s.root - 12 + this.deg(s, ch)), t, s.step * 1.6, 'sawtooth', 0.06, 0.01, 600);
+    const li = n % 32;
+    if (Math.floor(n / 64) % 2 === 1 && s.lead[li] >= 0) this.tone(f(s.root + 24 + this.deg(s, ch + s.lead[li])), t, s.step * 1.8, s.wave, 0.03, 0.01, 2600);
+    if (s.kick[i]) this.kick(t);
+    if (s.snare[i]) this.hit(t, 0.18, 1800, 0.09);
+    if (s.hat[i]) this.hit(t, 0.04, 7000, 0.03);
+  },
+  tone(fr, t, dur, type, g, att, lp, out) {
+    const o = this.ac.createOscillator(), e = this.ac.createGain();
+    o.type = type; o.frequency.value = fr;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + (att || 0.01)); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (lp) { const fl = this.ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); node = fl; }
+    node.connect(e); e.connect(out || this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  kick(t) {
+    const o = this.ac.createOscillator(), e = this.ac.createGain();
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    e.gain.setValueAtTime(0.25, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    o.connect(e); e.connect(this.master); o.start(t); o.stop(t + 0.3);
+  },
+  hit(t, dur, hp, g) {
+    const s = this.ac.createBufferSource(), fl = this.ac.createBiquadFilter(), e = this.ac.createGain();
+    s.buffer = this.noise; fl.type = 'highpass'; fl.frequency.value = hp;
+    e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(e); e.connect(this.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  },
+};
+function sfx(kind) {
+  if (!Synth.ensure()) return;
+  const t = Synth.ac.currentTime, o = Synth.sfx;
+  if (kind === 'build') { Synth.tone(523, t, 0.12, 'triangle', 0.3, 0.005, 0, o); Synth.tone(784, t + 0.07, 0.16, 'triangle', 0.3, 0.005, 0, o); }
+  else if (kind === 'coin') { Synth.tone(988, t, 0.08, 'square', 0.12, 0.003, 0, o); Synth.tone(1319, t + 0.06, 0.2, 'square', 0.12, 0.003, 0, o); }
+  else if (kind === 'err') { Synth.tone(180, t, 0.2, 'sawtooth', 0.15, 0.005, 900, o); }
+  else if (kind === 'click') { Synth.tone(700, t, 0.05, 'sine', 0.2, 0.002, 0, o); }
+  else if (kind === 'wish') { [659, 784, 988, 1319].forEach((f, i) => Synth.tone(f, t + i * 0.07, 0.25, 'triangle', 0.2, 0.005, 0, o)); }
+  else if (kind === 'bulldoze') { Synth.hit(t, 0.3, 300, 0.4); }
+}
+
+// =====================================================================
+//  music director: one building = one song, remembers where each song was
+// =====================================================================
+const Music = {
+  target: null, cur: null, startedAt: 0, lastCall: 0, busy: false, retryAt: 0, msg: '', vol: 0.6, muted: false, paused: false, force: false,
+  request(b, force) { if (!b || !b.track) return; if (b !== this.target) this.force = false; this.target = b; this.paused = false; if (force) this.force = true; renderNP(); },
+  off() { this.target = null; renderNP(); },
+  pos(b) { return b === this.cur ? (performance.now() - this.startedAt) % b.track.dur : (b.songPos || 0); },
+  async tick() {
+    if (this.busy) return;
+    const want = this.paused ? null : this.target, now = performance.now();
+    if (want === this.cur && !this.force) return;
+    if (now < this.retryAt || now - this.lastCall < 450) return;
+    this.busy = true; this.force = false;
+    try {
+      if (this.cur) this.cur.songPos = this.pos(this.cur);
+      if (!want) { Synth.stop(); await spPause(); this.cur = null; }
+      else {
+        const pos = Math.floor(want.songPos || 0) % want.track.dur;
+        if (want.track.uri.startsWith('demo:')) { await spPause(); Synth.play(want.track, pos); }
+        else { Synth.stop(); await spPlay(want.track, pos); }
+        this.cur = want; this.startedAt = performance.now() - pos; this.msg = '';
+      }
+    } catch (e) { this.msg = e.message || String(e); this.retryAt = performance.now() + 4000; this.cur = null; }
+    this.lastCall = performance.now(); this.busy = false; renderNP();
+  },
+  setVol(v) { this.vol = v; Synth.setVol(); if (SP.player) SP.player.setVolume(this.muted ? 0 : v).catch(() => { }); try { localStorage.setItem('rc.vol', v); } catch (e) { } },
+};
+setInterval(() => Music.tick(), 120);
+
+// =====================================================================
+//  game data
+// =====================================================================
+const TW = 64, TH = 32, MAP = 24;
+const TYPES = {
+  road: { name: 'Road', cost: 10, icon: '🛣️', desc: 'Buildings need a road next to them to work.' },
+  house: { name: 'House', cost: 120, icon: '🏠', song: true, cap: [2, 3, 4], desc: 'Homes for citizens. Each plays its own song.' },
+  shop: { name: 'Grocery', cost: 260, icon: '🛒', song: true, jobs: 3, serves: 'food', radius: 6, desc: 'Feeds homes nearby. Needs staff.' },
+  cafe: { name: 'Café', cost: 320, icon: '☕', song: true, jobs: 3, serves: 'fun', radius: 6, desc: 'Fun & friends for homes nearby. Needs staff.' },
+  office: { name: 'Office', cost: 420, icon: '🏢', song: true, jobs: 8, desc: 'Lots of jobs. Noisy for neighbours.' },
+  park: { name: 'Park', cost: 60, icon: '🌳', serves: 'park', radius: 4, desc: 'Fun and comfort for homes nearby.' },
+  power: { name: 'Power Plant', cost: 520, icon: '🏭', song: true, jobs: 4, desc: 'Makes electricity for everything connected to it. Smoky for neighbours.' },
+  wind: { name: 'Wind Turbine', cost: 160, icon: '🌬️', desc: 'Clean power, a little at a time. No road needed.' },
+  wire: { name: 'Power Line', cost: 5, icon: '⚡', desc: 'Carries power. Buildings also pass power on to buildings touching them.' },
+};
+const TOOLS = ['select', 'road', 'wire', 'house', 'shop', 'cafe', 'office', 'park', 'power', 'wind', 'bulldoze'];
+const TOOL_KEYS = '1234567890-';
+const WALLS = [
+  { id: 'cream', name: 'Cream', c: '#efe2c4' }, { id: 'sage', name: 'Sage', c: '#a9c4a0' }, { id: 'sky', name: 'Sky blue', c: '#a7c9e6' },
+  { id: 'blush', name: 'Blush', c: '#efb8b8' }, { id: 'lavender', name: 'Lavender', c: '#c4b2e3' }, { id: 'mustard', name: 'Mustard', c: '#e3bf5a' },
+  { id: 'teal', name: 'Teal', c: '#4f9e9a' }, { id: 'charcoal', name: 'Charcoal', c: '#4a4a55' }, { id: 'terracotta', name: 'Terracotta', c: '#c8714e' },
+];
+const PATTERNS = [{ id: 'plain', name: 'Plain' }, { id: 'stripes', name: 'Stripes' }, { id: 'dots', name: 'Dots' }, { id: 'panels', name: 'Panels' }];
+const FLOORS = [
+  { id: 'oak', name: 'Oak boards', c: '#c19060' }, { id: 'walnut', name: 'Walnut', c: '#7a5232' }, { id: 'tile', name: 'White tile', c: '#dcdcd6' },
+  { id: 'checker', name: 'Checkerboard', c: '#e8e4dc' }, { id: 'carpet', name: 'Plush carpet', c: '#8f6aa8' }, { id: 'concrete', name: 'Concrete', c: '#9a9aa0' },
+];
+const PAINTS = ['#e8a87c', '#f2d388', '#9fd3c7', '#c3aed6', '#f4a6a6', '#a8d08d', '#f7f1e3', '#88b4d8', '#d98c6a', '#8e8e9e'];
+// what the Refurbish tab offers (new buildings still roll from PAINTS)
+const OUTSIDE_PAINTS = PAINTS.concat(['#ffffff', '#4a4a52', '#2e3350', '#c0392b', '#e85d5d', '#ef8a3c', '#f2c14e', '#fff27a',
+  '#7dd87d', '#3f9a4d', '#1e5e3a', '#2bb3a3', '#6fb2ff', '#3b5ba8', '#6a4bc4', '#a46de8', '#e86fb0', '#ffc2e0', '#8a5a36', '#5a3a22']);
+const STYLES = { cozy: 'Cozy', modern: 'Modern', retro: 'Retro', botanical: 'Botanical', artsy: 'Artsy' };
+const GIVE_IC = { comfort: '🛋️', fun: '🎉', social: '💬', food: '🍎' };
+const NEEDS = ['food', 'fun', 'social', 'comfort'];
+const NEED_NAME = { food: 'Food', fun: 'Fun', social: 'Social', comfort: 'Comfort' };
+
+const ITEMS = {
+  bed: { name: 'Bed', cost: 180, slot: 'floor', style: 'cozy', give: { comfort: 14 } },
+  couch: { name: 'Sofa', cost: 150, slot: 'floor', style: 'cozy', give: { comfort: 8, social: 6 } },
+  armchair: { name: 'Armchair', cost: 90, slot: 'floor', style: 'retro', give: { comfort: 6 } },
+  table: { name: 'Dining table', cost: 110, slot: 'floor', style: 'modern', give: { social: 6, food: 4 } },
+  kitchen: { name: 'Kitchenette', cost: 220, slot: 'floor', style: 'modern', give: { food: 16 } },
+  plant: { name: 'Potted plant', cost: 30, slot: 'floor', style: 'botanical', give: { comfort: 4 } },
+  monstera: { name: 'Monstera', cost: 60, slot: 'floor', style: 'botanical', give: { comfort: 6 } },
+  lamp: { name: 'Floor lamp', cost: 45, slot: 'floor', style: 'modern', give: { comfort: 3 } },
+  tv: { name: 'Television', cost: 160, slot: 'floor', style: 'modern', give: { fun: 10 } },
+  arcade: { name: 'Arcade cabinet', cost: 240, slot: 'floor', style: 'retro', give: { fun: 14 } },
+  bookshelf: { name: 'Bookshelf', cost: 100, slot: 'floor', style: 'cozy', give: { fun: 7 } },
+  records: { name: 'Record player', cost: 130, slot: 'floor', style: 'retro', give: { fun: 9 } },
+  piano: { name: 'Piano', cost: 320, slot: 'floor', style: 'artsy', give: { fun: 10, social: 4 } },
+  aquarium: { name: 'Aquarium', cost: 140, slot: 'floor', style: 'botanical', give: { comfort: 5, fun: 4 } },
+  easel: { name: 'Easel', cost: 70, slot: 'floor', style: 'artsy', give: { fun: 7 } },
+  rug: { name: 'Rug', cost: 50, slot: 'floor', style: 'cozy', give: { comfort: 4 } },
+  speakers: { name: 'Big speakers', cost: 200, slot: 'floor', style: 'retro', give: { fun: 8, social: 4 } },
+  desk: { name: 'Desk & computer', cost: 170, slot: 'floor', style: 'modern', give: { fun: 8 } },
+  coffee: { name: 'Coffee machine', cost: 90, slot: 'floor', style: 'modern', give: { food: 6, social: 3 } },
+  counter: { name: 'Shop counter', cost: 120, slot: 'floor', style: 'modern', give: { social: 2 }, biz: true },
+  shelves: { name: 'Grocery shelf', cost: 140, slot: 'floor', style: 'modern', give: { food: 5 }, biz: true },
+  stage: { name: 'Mini stage', cost: 260, slot: 'floor', style: 'artsy', give: { fun: 12, social: 6 }, biz: true },
+  poster: { name: 'Album poster', cost: 40, slot: 'wall', style: 'artsy', give: { fun: 3 } },
+  painting: { name: 'Painting (draw it!)', cost: 120, slot: 'wall', style: 'artsy', give: { comfort: 4 } },
+  clock: { name: 'Wall clock', cost: 35, slot: 'wall', style: 'modern', give: { comfort: 2 } },
+  shelf: { name: 'Wall shelf', cost: 45, slot: 'wall', style: 'cozy', give: { comfort: 2 } },
+  neon: { name: 'Neon sign', cost: 110, slot: 'wall', style: 'retro', give: { fun: 5, social: 2 } },
+  mirror: { name: 'Mirror', cost: 60, slot: 'wall', style: 'modern', give: { comfort: 3 } },
+  hangplant: { name: 'Hanging plant', cost: 40, slot: 'wall', style: 'botanical', give: { comfort: 3 } },
+  lights: { name: 'String lights', cost: 55, slot: 'wall', style: 'cozy', give: { comfort: 3, social: 2 } },
+  disc: { name: 'Gold record', cost: 150, slot: 'wall', style: 'retro', give: { fun: 4 } },
+};
+const HOME_ITEMS = Object.keys(ITEMS).filter(k => !ITEMS[k].biz);
+const TRAITS = {
+  foodie: { name: 'Foodie', likes: ['kitchen', 'table', 'coffee'], style: 'modern', w: { food: 1.6 } },
+  homebody: { name: 'Homebody', likes: ['couch', 'rug', 'bed', 'lights'], style: 'cozy', w: { comfort: 1.6 } },
+  party: { name: 'Party animal', likes: ['speakers', 'neon', 'records'], style: 'retro', w: { social: 1.6 } },
+  bookworm: { name: 'Bookworm', likes: ['bookshelf', 'armchair', 'lamp'], style: 'cozy', w: { fun: 1.2, comfort: 1.2 } },
+  green: { name: 'Green thumb', likes: ['monstera', 'plant', 'hangplant', 'aquarium'], style: 'botanical', w: { comfort: 1.3 } },
+  gamer: { name: 'Gamer', likes: ['arcade', 'desk', 'tv'], style: 'retro', w: { fun: 1.6 } },
+  audiophile: { name: 'Audiophile', likes: ['records', 'speakers', 'piano', 'disc'], style: 'retro', w: { fun: 1.4 } },
+  creative: { name: 'Creative', likes: ['easel', 'painting', 'poster', 'piano'], style: 'artsy', w: { fun: 1.3 } },
+  minimal: { name: 'Minimalist', likes: ['lamp', 'mirror', 'clock', 'plant'], style: 'modern', w: { comfort: 1.3 } },
+};
+const FIRST = ['Maya', 'Leo', 'Ava', 'Noah', 'Zoe', 'Kai', 'Iris', 'Omar', 'Lena', 'Theo', 'Ruby', 'Finn', 'Nina', 'Jude', 'Ivy', 'Sami', 'Cleo', 'Ezra', 'Mila', 'Otis', 'Rosa', 'Hugo', 'Tess', 'Arlo', 'June', 'Remy', 'Nora', 'Felix', 'Priya', 'Dev', 'Yuki', 'Marco', 'Aisha', 'Jonah', 'Sofia', 'Elio', 'Hana', 'Rafa', 'Wren', 'Bo'];
+const LAST = ['Chen', 'Rivera', 'Okafor', 'Novak', 'Lindqvist', 'Haddad', 'Moreau', 'Kim', 'Patel', 'Santos', 'Kowalski', 'Byrne', 'Tanaka', 'Mensah', 'Rossi', 'Fischer', 'Silva', 'Nguyen', 'Price', 'Ahmed', 'Costa', 'Murphy', 'Ito', 'Reyes', 'Brooks'];
+const SKIN = ['#f5d0b5', '#e8b48f', '#c98e64', '#a0683f', '#7a4a2a', '#f1c7a0'];
+const HAIR = ['#2b1d14', '#5a3a22', '#b07a3a', '#e2c070', '#1e1e22', '#8a2f2f', '#d9d9d9', '#3b5ba8', '#d76fa8'];
+const SHIRT = ['#e85d5d', '#5d8de8', '#5dc28a', '#f2c14e', '#a46de8', '#ef8a3c', '#3cc1c9', '#f2f2f2', '#333a55', '#e86fb0'];
+const SUFFIX = { house: ['Cottage', 'House', 'Flats', 'Bungalow', 'Lodge', 'Villa', 'Place'], shop: ['Market', 'Grocers', 'Mart', 'Pantry'], cafe: ['Café', 'Lounge', 'Club', 'Coffee House'], office: ['Tower', 'HQ', 'Works', 'Studios'], power: ['Power Station', 'Generating Co.', 'Power Plant', 'Dynamo Works'] };
+
+const DEMOS = [
+  {
+    id: 'demo-sunset', name: 'Demo: Sunset Drive', demo: true, songs: [
+      ['Neon Harbor', 'The Lantern Club'], ['Paper Satellites', 'Mira Vale'], ['Slow Motion Summer', 'Kid Comet'], ['Glass Hearts', 'Static Bloom'],
+      ['Midnight Laundromat', 'The Lantern Club'], ['Coastline Radio', 'Juno Park'], ['Velvet Static', 'Mira Vale'], ['Carousel', 'Kid Comet'],
+      ['Golden Hour Traffic', 'Juno Park'], ['Cassette Weather', 'Static Bloom'], ['Fireflies on Main St', 'The Lantern Club'], ['Orbit', 'Polly Ray'],
+      ['Strawberry Skyline', 'Polly Ray'], ['Low Tide', 'Mira Vale'], ['Arcade Rain', 'Kid Comet'], ['Sugar Mountain FM', 'Juno Park'],
+      ['Lemonade Stand', 'Polly Ray'], ['Night Bus', 'Static Bloom'], ['Postcard From Mars', 'The Lantern Club'], ['Bluebird Motel', 'Juno Park'],
+      ['Satellite Love', 'Kid Comet'], ['Echo Park', 'Mira Vale'], ['Disco Ghosts', 'Polly Ray'], ['Rooftop Garden', 'Static Bloom'],
+    ],
+  },
+  {
+    id: 'demo-lofi', name: 'Demo: Lo-Fi Lane', demo: true, songs: [
+      ['Rainy Window', 'beanbag'], ['Tea for Two Cats', 'Moss & Ember'], ['Library Hours', 'beanbag'], ['Sunday Pancakes', 'Hollow Oak'],
+      ['Snow on the Porch', 'Moss & Ember'], ['Study Lamp', 'Hollow Oak'], ['Old Tram Line', 'beanbag'], ['Warm Socks', 'Moss & Ember'],
+      ['Cinnamon Clouds', 'Hollow Oak'], ['Plant Shop', 'beanbag'], ['Late Train Home', 'Moss & Ember'], ['Notebook Doodles', 'Hollow Oak'],
+      ['Cloud Bakery', 'beanbag'], ['Window Seat', 'Moss & Ember'], ['Thrift Store Sweater', 'Hollow Oak'], ['Puddle Jumps', 'beanbag'],
+    ],
+  },
+];
+function demoTracks(d) { return d.songs.map(([n, a]) => ({ uri: 'demo:' + d.id + ':' + n, name: n, artist: a, dur: 150000 + (hash(n) % 90000), album: '', img: makeCover(n + a) })); }
+
+// =====================================================================
+//  city state
+// =====================================================================
+let mode = 'title', city = null, tracks = [], playlist = null;
+let tool = 'select', sel = null, hoverTile = null, inside = null, insideTab = 'people', selRes = null;
+let speed = 1, simAcc = 0, bAt = [], byId = new Map(), walkers = [], notes = [], lastSave = 0, placing = null, hoverSlot = null;
+const cam = { x: 0, y: 0, z: 1 };
+const idx = (i, j) => j * MAP + i;
+const inMap = (i, j) => i >= 0 && j >= 0 && i < MAP && j < MAP;
+
+function newCity(pl) {
+  const r = rng(hash(pl.id));
+  const tiles = new Array(MAP * MAP).fill(0);
+  for (let k = 0; k < tiles.length; k++) if (r() < 0.13) tiles[k] = 2;
+  const mid = MAP >> 1;
+  for (let i = 2; i < MAP - 2; i++) tiles[idx(i, mid)] = 1;
+  for (let j = mid - 6; j < mid + 6; j++) tiles[idx(mid, j)] = 1;
+  return { v: 1, id: pl.id, name: pl.name, demo: !!pl.demo, money: 2500, day: 1, hour: 8, tiles, wires: new Array(MAP * MAP).fill(0), buildings: [], nextId: 1, income: 0, founded: Date.now() };
+}
+function rebuildIndex() {
+  bAt = new Array(MAP * MAP).fill(null); byId = new Map();
+  for (const b of city.buildings) { bAt[idx(b.x, b.y)] = b; byId.set(b.id, b); }
+  if (city.wires) computePower();
+}
+const residents = () => city.buildings.flatMap(b => b.res || []);
+function hasRoad(b) { return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(b.x + dx, b.y + dy) && city.tiles[idx(b.x + dx, b.y + dy)] === 1); }
+const jobsOf = b => TYPES[b.type].jobs ? Math.round(TYPES[b.type].jobs * (1 + 0.5 * (b.level - 1))) : 0;
+const capOf = b => b.type === 'house' ? TYPES.house.cap[b.level - 1] : 0;
+const workersOf = b => residents().filter(r => r.job === b.id);
+const radiusOf = b => (TYPES[b.type].radius || 0) + (b.level - 1) + (b.items.length >= 5 ? 1 : 0);
+const itemValue = b => b.items.reduce((s, i) => s + ITEMS[i.id].cost, 0);
+const quality = b => 1 + itemValue(b) / 600 + (b.level - 1) * 0.4;
+function active(b) { if (b.type === 'park') return true; return b._road && (!TYPES[b.type].jobs || b.type === 'office' || b.type === 'power' || b._staff > 0); }
+function near(b, type, r) { return city.buildings.some(o => o.type === type && o !== b && active(o) && Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)) <= (r ?? radiusOf(o))); }
+function within(b, type, r) { return city.buildings.some(o => o.type === type && o !== b && Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)) <= r); }
+const songUsed = uri => city.buildings.find(b => b.track && b.track.uri === uri);
+const freeTracks = () => tracks.filter(t => !songUsed(t.uri));
+const cleanTitle = n => (n.replace(/\s*[\(\[].*?[\)\]]/g, '').replace(/\s+-\s+.*$/, '').trim() || n).split(/\s+/).slice(0, 3).join(' ');
+const artistMatch = (t, a) => !!(t && a && t.artist.split(', ').includes(a));
+
+function buildingName(b) {
+  if (!b.track) return 'Park';
+  return cleanTitle(b.track.name) + ' ' + pick(SUFFIX[b.type], rng(hash(b.track.uri + b.type)));
+}
+const SLOTS_WALL = ['w0', 'w1', 'w2', 'w3', 'w4'], SLOTS_BACK = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5'], SLOTS_FRONT = ['f0', 'f1', 'f2', 'f3', 'f4', 'f5'];
+function unlocked(b, slot) {
+  const k = +slot[1];
+  if (slot[0] === 'b') return true;
+  if (slot[0] === 'w') return [1, 2, 3].includes(k) || (b.level >= 2 && k === 0) || (b.level >= 3 && k === 4);
+  return (b.level >= 2 && [2, 3, 1].includes(k)) || b.level >= 3;
+}
+const itemAt = (b, slot) => b.items.find(i => i.slot === slot);
+
+function placeBuilding(type, i, j) {
+  const T = TYPES[type];
+  if (!inMap(i, j) || bAt[idx(i, j)] || city.tiles[idx(i, j)] === 1) return false;
+  if (city.money < T.cost) { toast('Not enough money for a ' + T.name + '.'); sfx('err'); return false; }
+  let track = null;
+  if (T.song) {
+    const free = freeTracks();
+    if (!free.length) { toast('Every song in this playlist already has a building. Add songs on Spotify or bulldoze something.'); sfx('err'); return false; }
+    track = { ...pick(free) };
+  }
+  city.money -= T.cost; city.tiles[idx(i, j)] = 0; city.wires[idx(i, j)] = 0;
+  const r = rng(hash((track ? track.uri : 'park') + i + ',' + j));
+  const b = { id: city.nextId++, type, x: i, y: j, level: 1, track, wall: pick(WALLS, r).id, pattern: 'plain', floor: pick(FLOORS, r).id, paint: pick(PAINTS, r), items: [], res: [], songPos: 0, born: city.day };
+  b.name = buildingName(b);
+  const start = { house: [['b0', 'bed'], ['b3', 'lamp']], shop: [['b1', 'shelves'], ['b3', 'shelves'], ['b5', 'counter']], cafe: [['b0', 'counter'], ['b2', 'table'], ['b4', 'table']], office: [['b1', 'desk'], ['b3', 'desk'], ['b5', 'plant']], power: [['b1', 'desk'], ['b4', 'speakers'], ['w2', 'clock']] }[type] || [];
+  for (const [slot, id] of start) b.items.push({ slot, id });
+  city.buildings.push(b); rebuildIndex(); b._road = hasRoad(b); b._staff = 0; computePower();
+  if (track) Lyrics.request(track);
+  sfx('build');
+  if (T.song) { select(b); if (!b._road) toast('⚠ ' + esc(b.name) + ' needs a road next to it.'); }
+  return true;
+}
+function bulldoze(i, j) {
+  if (!inMap(i, j)) return;
+  const b = bAt[idx(i, j)], k = idx(i, j);
+  if (b) {
+    for (const r of residents()) if (r.job === b.id) r.job = null;
+    if (b.res.length) toast(`🚚 ${b.res.length} resident${b.res.length > 1 ? 's' : ''} of ${b.name} moved away.`.replace(b.name, esc(b.name)));
+    city.buildings = city.buildings.filter(o => o !== b);
+    city.money += Math.round(TYPES[b.type].cost * 0.25);
+    if (Music.target === b) Music.off();
+    if (sel === b) select(null);
+    rebuildIndex(); sfx('bulldoze');
+  } else if (city.wires[k]) {
+    city.wires[k] = 0; sfx('bulldoze'); computePower();
+  } else if (city.tiles[k] === 1 || city.tiles[k] === 2) {
+    if (city.tiles[k] === 2) { if (city.money < 5) return; city.money -= 5; }
+    city.tiles[k] = 0; sfx('bulldoze');
+    for (const o of city.buildings) o._road = hasRoad(o);
+    computePower();
+  }
+}
+function placeRoad(i, j) {
+  if (!inMap(i, j) || bAt[idx(i, j)] || city.tiles[idx(i, j)] === 1) return;
+  if (city.money < TYPES.road.cost) { toast('Not enough money for roads.'); return; }
+  city.money -= TYPES.road.cost; city.tiles[idx(i, j)] = 1;
+  for (const o of city.buildings) o._road = hasRoad(o);
+  computePower(); sfx('click');
+}
+// power lines go on grass, trees or alongside roads - anywhere without a building
+function placeWire(i, j) {
+  const k = idx(i, j);
+  if (!inMap(i, j) || bAt[k] || city.wires[k]) return;
+  if (city.money < TYPES.wire.cost) { toast('Not enough money for power lines.'); return; }
+  city.money -= TYPES.wire.cost; city.wires[k] = 1;
+  computePower(); sfx('click');
+}
+// parks and wind turbines: no song, no interior
+function placeSimple(type, i, j) {
+  const k = idx(i, j);
+  if (!inMap(i, j) || bAt[k] || city.tiles[k] === 1) return;
+  if (city.money < TYPES[type].cost) { toast('Not enough money.'); sfx('err'); return; }
+  city.money -= TYPES[type].cost; city.tiles[k] = 0; city.wires[k] = 0;
+  city.buildings.push({ id: city.nextId++, type, x: i, y: j, level: 1, track: null, items: [], res: [], name: TYPES[type].name, paint: '#5da84a' });
+  rebuildIndex(); for (const o of city.buildings) o._road = hasRoad(o);
+  computePower(); sfx('build');
+}
+
+// =====================================================================
+//  electricity: plants and turbines feed everything joined to them by power lines or by touching buildings
+// =====================================================================
+const ELECTRIC = new Set(['kitchen', 'lamp', 'tv', 'arcade', 'records', 'speakers', 'desk', 'coffee', 'aquarium', 'neon', 'lights']);
+const powerUse = b => ({ house: 2 + b.level, shop: 4 + 2 * b.level, cafe: 4 + 2 * b.level, office: 8 + 4 * b.level }[b.type] || 0);
+function powerOut(b) {
+  if (b.type === 'wind') return 12;
+  if (b.type !== 'power' || !b._road) return 0;
+  return Math.round((50 + 30 * (b.level - 1)) * (0.6 + 0.4 * Math.min(1, (b._staff || 0) / jobsOf(b))));
+}
+let powerGrid = new Uint8Array(MAP * MAP), powerStat = { supply: 0, demand: 0, short: 0, cut: 0 };
+function computePower() {
+  const N = MAP * MAP, seen = new Uint8Array(N), live = new Uint8Array(N);
+  const node = k => !!(bAt[k] || city.wires[k]);
+  const st = { supply: 0, demand: 0, short: 0, cut: 0 };
+  const was = new Map(city.buildings.map(b => [b, b._power]));
+  for (const b of city.buildings) { b._power = false; b._why = 'cut'; }
+  const flood = k0 => {
+    const order = [k0]; seen[k0] = 1;
+    for (let q = 0; q < order.length; q++) {
+      const k = order[q], i = k % MAP, j = (k / MAP) | 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!inMap(i + di, j + dj)) continue; const n = idx(i + di, j + dj); if (!seen[n] && node(n)) { seen[n] = 1; order.push(n); } }
+    }
+    return order;
+  };
+  // each grid spreads outwards from a generator, so when it runs short the far end goes dark first
+  for (const g of city.buildings) {
+    if (g.type !== 'power' && g.type !== 'wind') continue;
+    const k0 = idx(g.x, g.y); if (seen[k0]) continue;
+    const order = flood(k0), bs = order.map(k => bAt[k]).filter(Boolean);
+    let left = bs.reduce((s, b) => s + powerOut(b), 0); st.supply += left;
+    if (left > 0) for (const k of order) live[k] = 1;
+    for (const b of bs) {
+      if (powerOut(b) > 0) { b._power = true; continue; }
+      const use = powerUse(b); if (!use) continue;
+      st.demand += use;
+      if (left >= use) { left -= use; b._power = true; } else { b._why = 'short'; st.short++; }
+    }
+  }
+  for (const b of city.buildings) { const u = powerUse(b); if (u && !b._power && b._why === 'cut') { st.demand += u; st.cut++; } }
+  powerGrid = live; powerStat = st;
+  // the people inside notice when the lights go out or come back
+  if (inside && powerUse(inside)) { const w = was.get(inside); if (w !== undefined && w !== inside._power) powerReact(inside._power); }
+}
+function powerReact(on) {
+  for (const p of people) {
+    p.bubble = on ? pick(['💡 the lights are back!', '🎉 power!', '😌 phew', '🙌 we have power']) : pick(['😱 the lights!', '🔦 who turned off the power?', '😨 blackout!', '🕯️ anyone got candles?']);
+    p.bt = 3; if (on) p.jump = 0.6;
+  }
+}
+
+// =====================================================================
+//  citizens
+// =====================================================================
+function newResident(b) {
+  const traitId = pick(Object.keys(TRAITS)), tr = TRAITS[traitId];
+  const likes = shuffle([...tr.likes]).slice(0, 2);
+  while (likes.length < 3) { const k = pick(HOME_ITEMS); if (!likes.includes(k)) likes.push(k); }
+  let dislike; do dislike = pick(HOME_ITEMS); while (likes.includes(dislike));
+  const artists = [...new Set(tracks.flatMap(t => t.artist.split(', ')))].filter(Boolean);
+  const r = {
+    id: city.nextId++, name: pick(FIRST) + ' ' + pick(LAST), age: 19 + Math.floor(R() * 55), trait: traitId,
+    look: { skin: pick(SKIN), hair: pick(HAIR), hs: Math.floor(R() * 5), shirt: pick(SHIRT), pants: pick(['#2c3350', '#4a3b2a', '#22252e', '#5a6b8a', '#6b4b6b']) },
+    needs: { food: 60, fun: 55, social: 55, comfort: 55 }, happy: 60, sad: 0, job: null, wants: [], nextWant: city.day,
+    prefs: { color: pick(WALLS).id, floor: pick(FLOORS).id, style: R() < 0.7 ? tr.style : pick(Object.keys(STYLES)), likes, dislike, artist: R() < 0.6 && artists.length ? pick(artists) : '' },
+    moved: city.day,
+  };
+  return r;
+}
+function wantKey(w) { return w.k + (w.t || '') + (w.id || '') + (w.c || '') + (w.f || '') + (w.a || '') + (w.n || ''); }
+function wantDone(w, r, b) {
+  switch (w.k) {
+    case 'job': return !!r.job;
+    case 'near': return near(b, w.t, w.t === 'park' ? 4 : 6);
+    case 'item': return b.items.some(i => i.id === w.id);
+    case 'wall': return b.wall === w.c;
+    case 'floor': return b.floor === w.f;
+    case 'level': return b.level >= w.n;
+    case 'quiet': return !within(b, 'office', 3);
+    case 'artist': return artistMatch(b.track, w.a);
+    case 'company': return b.res.length >= 2;
+    case 'power': return b._power !== false;
+    case 'clean': return !within(b, 'power', 3);
+  }
+  return false;
+}
+function wantText(w) {
+  switch (w.k) {
+    case 'job': return '💼 Find a job';
+    case 'near': return { park: '🌳 Live near a park', cafe: '☕ Live near a café', shop: '🛒 Live near a grocery' }[w.t];
+    case 'item': return '🪑 ' + (/^[aeiou]/i.test(ITEMS[w.id].name) ? 'An ' : 'A ') + ITEMS[w.id].name.toLowerCase() + ' at home';
+    case 'wall': return '🎨 ' + WALLS.find(x => x.id === w.c).name + ' walls';
+    case 'floor': return '🪵 ' + FLOORS.find(x => x.id === w.f).name + ' floors';
+    case 'level': return '🏗️ A bigger home (level ' + w.n + ')';
+    case 'quiet': return '🤫 No office within 3 blocks';
+    case 'artist': return '🎵 Home plays a song by ' + w.a;
+    case 'company': return '👋 A housemate';
+    case 'power': return '⚡ Electricity at home';
+    case 'clean': return '🏭 No power plant within 3 blocks';
+  }
+  return '?';
+}
+const REWARD = { job: 60, near: 80, item: 50, wall: 40, floor: 40, level: 120, quiet: 60, artist: 70, company: 50, power: 70, clean: 60 };
+function makeWant(r, b) {
+  const o = [];
+  if (!r.job) o.push({ k: 'job' }, { k: 'job' });
+  o.push({ k: 'near', t: 'park' }, { k: 'near', t: 'cafe' }, { k: 'near', t: 'shop' });
+  for (const id of r.prefs.likes) o.push({ k: 'item', id });
+  o.push({ k: 'wall', c: r.prefs.color }, { k: 'floor', f: r.prefs.floor }, { k: 'quiet' }, { k: 'clean' });
+  if (b._power === false) o.push({ k: 'power' }, { k: 'power' }, { k: 'power' });
+  if (b.level < 3) o.push({ k: 'level', n: b.level + 1 });
+  if (r.prefs.artist) o.push({ k: 'artist', a: r.prefs.artist }, { k: 'artist', a: r.prefs.artist });
+  if (capOf(b) > 1 && b.res.length < 2) o.push({ k: 'company' });
+  const have = new Set(r.wants.map(wantKey));
+  for (const w of shuffle(o)) if (!have.has(wantKey(w)) && !wantDone(w, r, b)) { w.done = false; w.reward = REWARD[w.k]; return w; }
+  return null;
+}
+// without power the TV, fridge, lamps etc. do nothing
+function itemGives(b) { const g = { comfort: 0, fun: 0, social: 0, food: 0 }, pw = b._power !== false; for (const i of b.items) if (pw || !ELECTRIC.has(i.id)) for (const k in ITEMS[i.id].give) g[k] += ITEMS[i.id].give[k]; return g; }
+function prefScore(r, b) {
+  let s = 0;
+  if (b.wall === r.prefs.color) s += 12;
+  if (b.floor === r.prefs.floor) s += 8;
+  for (const id of r.prefs.likes) if (b.items.some(i => i.id === id)) s += 8;
+  if (b.items.some(i => i.id === r.prefs.dislike)) s -= 14;
+  s += Math.min(12, b.items.filter(i => ITEMS[i.id].style === r.prefs.style).length * 3);
+  if (r.prefs.artist && artistMatch(b.track, r.prefs.artist)) s += 10;
+  if (r.trait === 'minimal' && b.items.length > 7) s -= 10;
+  if (b.items.some(i => i.id === 'painting' && i.art)) s += r.trait === 'creative' ? 10 : 3;
+  if (b.items.length < 3) s -= 8;
+  return s;
+}
+function updateResident(r, b) {
+  const g = itemGives(b), shop = near(b, 'shop'), cafe = near(b, 'cafe'), park = near(b, 'park'), dark = b._power === false;
+  const tgt = {
+    food: 22 + (shop ? 48 : 0) + g.food * 1.8,
+    fun: 18 + (park ? 14 : 0) + (cafe ? 26 : 0) + g.fun * 1.4 - (dark ? 8 : 0),
+    social: 18 + (cafe ? 22 : 0) + (b.res.length - 1) * 10 + (r.job ? 14 : 0) + g.social * 1.6,
+    comfort: 15 + g.comfort * 1.5 + (park ? 10 : 0) + (b.level - 1) * 8 - (within(b, 'office', 2) ? 10 : 0) - (within(b, 'power', 2) ? 12 : 0) - (dark ? 14 : 0),
+  };
+  const w = TRAITS[r.trait].w;
+  let sum = 0, wsum = 0;
+  for (const k of NEEDS) {
+    r.needs[k] = clamp(r.needs[k] + (clamp(tgt[k], 0, 100) - r.needs[k]) * 0.12 + (R() - 0.5) * 2, 0, 100);
+    const ww = w[k] || 1; sum += r.needs[k] * ww; wsum += ww;
+  }
+  const done = r.wants.filter(x => x.done).length;
+  const h = 0.6 * (sum / wsum) + 0.4 * clamp(50 + prefScore(r, b), 0, 100) + (r.job ? 6 : -10) - (b._road ? 0 : 20) - (dark ? 10 : 0) + done * 4;
+  r.happy = clamp(r.happy + (clamp(h, 0, 100) - r.happy) * 0.2, 0, 100);
+  for (const x of r.wants) if (!x.done && wantDone(x, r, b)) {
+    x.done = true; x.doneDay = city.day; city.money += x.reward;
+    toast(`✨ ${esc(r.name.split(' ')[0])} got their wish: ${esc(wantText(x))} <b class="good">+${money(x.reward)}</b>`); sfx('wish');
+  }
+}
+function simHour() {
+  city.hour++;
+  if (city.hour >= 24) { city.hour = 0; city.day++; simDay(); }
+  for (const b of city.buildings) { b._road = hasRoad(b); }
+  const staff = {}; for (const r of residents()) if (r.job) staff[r.job] = (staff[r.job] || 0) + 1;
+  for (const b of city.buildings) b._staff = staff[b.id] || 0;
+  computePower();
+  for (const b of city.buildings) if (b.type === 'house') for (const r of b.res) updateResident(r, b);
+}
+function simDay() {
+  // jobs: unemployed citizens take the nearest open job
+  const places = city.buildings.filter(b => jobsOf(b) && b._road);
+  const count = {}; for (const r of residents()) if (r.job) { if (!byId.has(r.job)) r.job = null; else count[r.job] = (count[r.job] || 0) + 1; }
+  for (const h of city.buildings) if (h.type === 'house' && h._road) for (const r of h.res) {
+    if (r.job) continue;
+    const open = places.filter(p => (count[p.id] || 0) < jobsOf(p)).sort((a, c) => (Math.abs(a.x - h.x) + Math.abs(a.y - h.y)) - (Math.abs(c.x - h.x) + Math.abs(c.y - h.y)));
+    if (open.length) { r.job = open[0].id; count[r.job] = (count[r.job] || 0) + 1; }
+  }
+  // money
+  let inc = 0, up = 0;
+  const all = residents();
+  for (const r of all) inc += 4 + (r.job ? 6 : 0) * (0.6 + r.happy / 125);
+  for (const b of city.buildings) {
+    if (b.type === 'shop' || b.type === 'cafe') {
+      if (b._road && count[b.id]) {
+        const cust = city.buildings.filter(h => h.type === 'house' && Math.max(Math.abs(h.x - b.x), Math.abs(h.y - b.y)) <= radiusOf(b)).reduce((s, h) => s + h.res.length, 0);
+        inc += cust * 1.6 * quality(b) * Math.min(1, count[b.id] / jobsOf(b) + 0.3) * (b._power === false ? 0.35 : 1);
+      }
+    }
+    if (b.type === 'office' && b._road) inc += (count[b.id] || 0) * 3 * quality(b) * (b._power === false ? 0.35 : 1);
+    up += b.type === 'park' ? 2 : b.type === 'wind' ? 3 : b.type === 'power' ? 10 * b.level : TYPES[b.type].song ? 3 * b.level : 0;
+  }
+  up += city.tiles.filter(t => t === 1).length * 0.2 + city.wires.filter(Boolean).length * 0.1;
+  city.income = inc - up; city.money += city.income;
+  const dark = powerStat.short + powerStat.cut;
+  if (dark && city.day % 3 === 0) toast(`⚡ ${dark} building${dark > 1 ? 's have' : ' has'} no power${powerStat.short ? ' — the grid needs another power plant or more turbines.' : ' — join them to a power plant with ⚡ power lines.'}`);
+  // move out / move in
+  const avgH = all.length ? all.reduce((s, r) => s + r.happy, 0) / all.length : 62;
+  for (const h of city.buildings) if (h.type === 'house') {
+    for (const r of [...h.res]) {
+      r.sad = r.happy < 22 ? r.sad + 1 : 0;
+      if (r.sad >= 3) {
+        h.res = h.res.filter(x => x !== r);
+        toast(`💔 ${esc(r.name)} moved out of ${esc(h.name)}: "${leaveReason(r, h)}"`);
+      }
+    }
+    if (h._road && h.res.length < capOf(h) && R() < clamp(0.25 + (avgH - 45) / 90, 0.08, 0.8)) {
+      const r = newResident(h); h.res.push(r);
+      if (all.length < 40 || R() < 0.25) toast(`🏠 ${esc(r.name)} moved into ${esc(h.name)}.`);
+    }
+    for (const r of h.res) {
+      r.wants = r.wants.filter(w => !w.done || city.day - w.doneDay < 2);
+      if (r.wants.filter(w => !w.done).length < 2 && city.day >= r.nextWant) { const w = makeWant(r, h); if (w) r.wants.push(w); r.nextWant = city.day + 1 + Math.floor(R() * 3); }
+    }
+  }
+  if (inside) renderInsidePanel();
+}
+function lowestNeed(r) { return NEEDS.reduce((a, k) => r.needs[k] < r.needs[a] ? k : a, 'food'); }
+function leaveReason(r, b) {
+  if (!b._road) return "There isn't even a road to my house.";
+  if (b._power === false && R() < 0.6) return "I can't live without electricity.";
+  if (within(b, 'power', 2) && R() < 0.3) return 'That power plant smoke was the last straw.';
+  const n = lowestNeed(r);
+  return { food: "I can't find any groceries around here.", fun: 'This place is so boring.', social: 'I have no one to talk to.', comfort: "My home just isn't comfy." }[n];
+}
+function quote(r, b) {
+  const pending = r.wants.filter(w => !w.done);
+  const n = lowestNeed(r), dis = b.items.find(i => i.id === r.prefs.dislike);
+  if (!b._road) return "How am I supposed to get home with no road?";
+  if (b._power === false) return pick(["We've had no power for ages. I'm reading by candlelight.", 'No electricity... my phone died yesterday.', 'Could someone connect us to a power plant, please?', 'The fridge is off and the milk is not happy.']);
+  if (within(b, 'power', 2) && R() < 0.4) return 'The smoke from that power plant gets into everything.';
+  if (dis) return `Ugh, that ${ITEMS[dis.id].name.toLowerCase()} has to go.`;
+  if (r.needs[n] < 35) return { food: "I'm starving. Is there a grocery anywhere near here?", fun: "I'm so bored. A café or park nearby would help.", social: 'Feeling lonely lately...', comfort: 'This place could really use some comfy furniture.' }[n];
+  if (pending.length && R() < 0.5) return 'I really want: ' + wantText(pending[0]).replace(/^\S+\s/, '').toLowerCase() + '.';
+  if (r.prefs.artist && artistMatch(b.track, r.prefs.artist)) return `Our house plays ${r.prefs.artist}! Best house ever.`;
+  if (b.wall === r.prefs.color) return `I love these ${WALLS.find(w => w.id === b.wall).name.toLowerCase()} walls.`;
+  if (r.happy > 70) return `"${b.track.name}" is stuck in my head again. Life is good.`;
+  return pick(["It's alright here.", 'Could be worse.', 'I wish this place felt more like me.', 'Anyone else hear that bassline through the walls?']);
+}
+
+// =====================================================================
+//  saving
+// =====================================================================
+function cityKey(id) { return 'city_' + String(id).replace(/[^A-Za-z0-9_-]/g, '_'); }
+function serial() {
+  const c = { ...city, buildings: city.buildings.map(b => { const o = {}; for (const k in b) if (k[0] !== '_') o[k] = b[k]; if (Music.cur === b) o.songPos = Music.pos(b); return o; }) };
+  return c;
+}
+function saveCity() { if (!city) return; Store.save(cityKey(city.id), serial()); lastSave = performance.now(); }
+addEventListener('beforeunload', () => saveCity());
+
+// =====================================================================
+//  screens
+// =====================================================================
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function setMode(m) {
+  mode = m;
+  show('#title', m === 'title'); show('#cities', m === 'cities'); show('#loading', m === 'loading');
+  show('#hud', m === 'city'); show('#inside', m === 'inside'); show('#np', m === 'city' || m === 'inside');
+  $('#tip').classList.add('hidden'); hidePop();
+}
+function renderSetup(waitingPaste) {
+  const box = $('#setupBox');
+  const id = SP.clientId;
+  if (waitingPaste) {
+    box.innerHTML = `
+      <b>Almost there!</b>
+      <div>1. Log in to Spotify in the tab that just opened.<br>2. That tab then says <i>"127.0.0.1 refused to connect"</i> (or <i>"This site can't be reached"</i>). <b>That's expected — the login worked.</b><br>3. In that tab press <b>Ctrl+L</b> then <b>Ctrl+C</b> to copy its address, come back here and press <b>Paste login address</b> (or paste it into the box).</div>
+      <input type="text" id="pasteUrl" placeholder="http://127.0.0.1:8888/callback?code=...">
+      <div class="row"><button class="primary" id="btnClip">📋 Paste login address</button><button id="btnRetry">Open the login again</button><button id="btnBackSetup">Back</button></div>
+      <div class="muted">No tab opened? Your browser may have blocked the pop-up — allow it, or press "Open the login again".</div>`;
+    const go = async () => {
+      try { await spPasted($('#pasteUrl').value); toast('🎧 Spotify connected!'); openCities(); }
+      catch (e) { toast(esc(e.message)); }
+    };
+    $('#btnClip').onclick = async () => {
+      if (/[?&]code=/.test($('#pasteUrl').value)) return go();
+      try { $('#pasteUrl').value = await navigator.clipboard.readText(); }
+      catch (e) { toast('The browser blocked reading the clipboard — click the box and press Ctrl+V instead.'); $('#pasteUrl').focus(); return; }
+      if (/[?&]code=/.test($('#pasteUrl').value)) go(); else toast("Your clipboard doesn't hold the login address yet — copy it from the other tab's address bar first.");
+    };
+    $('#pasteUrl').onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('#pasteUrl').oninput = () => { if (/[?&]code=/.test($('#pasteUrl').value)) go(); };
+    $('#btnRetry').onclick = spLogin;
+    $('#btnBackSetup').onclick = () => renderSetup();
+    $('#pasteUrl').focus();
+    return;
+  }
+  box.innerHTML = `
+    <b>Connect Spotify</b>
+    <div>Radio City uses your own Spotify developer app${id === DEFAULT_CLIENT_ID ? ' — <span class="good">it\'s set up with the one you made for DeadAir, so you\'re ready to go.</span>' : '.'}</div>
+    ${id ? '' : `<div class="muted">1. Go to <code>developer.spotify.com/dashboard</code> and create an app.<br>2. Add the redirect URI <code>${esc(SP_REDIRECT)}</code><br>3. Tick <b>Web API</b> and <b>Web Playback SDK</b>, save, and paste the Client ID here.</div>`}
+    <input type="text" id="cid" placeholder="Spotify Client ID" value="${esc(id)}">
+    <div class="muted">Playing songs needs Spotify Premium. They play right in this tab, or on your Spotify app if the browser player can't start.</div>
+    <div class="row"><button class="primary" id="btnConnect">Connect Spotify</button><button id="btnDemo">Play a demo city (no Spotify)</button></div>`;
+  $('#btnConnect').onclick = async () => {
+    const v = $('#cid').value.trim();
+    if (!/^[0-9a-f]{32}$/i.test(v)) { toast('That doesn\'t look like a Spotify Client ID (32 letters/numbers).'); return; }
+    SP.clientId = v; await Store.save('settings', { clientId: v });
+    spLogin();
+  };
+  $('#btnDemo').onclick = () => { SP.refresh ? openCities() : openCities(true); };
+}
+let playlistsCache = null;
+async function openCities(demoOnly) {
+  setMode('loading'); $('#loadMsg').textContent = 'Tuning in to your playlists...';
+  let list = [];
+  if (!demoOnly && SP.refresh) {
+    try { list = playlistsCache || (playlistsCache = await spPlaylists()); spInitPlayer(); }
+    catch (e) { toast('Could not load playlists: ' + esc(e.message)); }
+  }
+  const all = [...list, ...DEMOS.map(d => ({ id: d.id, name: d.name, count: d.songs.length, img: makeCover(d.id), demo: true }))];
+  const saves = await Promise.all(all.map(p => Store.load(cityKey(p.id)).catch(() => null)));
+  $('#cityGrid').innerHTML = all.map((p, k) => {
+    const s = saves[k];
+    const pop = s ? s.buildings.reduce((n, b) => n + (b.res ? b.res.length : 0), 0) : 0;
+    const badge = s ? `Pop ${pop} · Day ${s.day}` : (p.count >= 0 ? p.count + ' songs' : 'New city');
+    const cover = p.img ? `background-image:url('${p.img}')` : 'background:linear-gradient(135deg,#4f3ad8,#1ed760)';
+    return `<div class="city panel" data-k="${k}"><div class="cov" style="${cover}"><b>${esc(badge)}</b></div><div class="nm">${esc(p.name)}</div><div class="muted">${s ? 'Visit city' : 'Found a city'}</div></div>`;
+  }).join('');
+  for (const el of document.querySelectorAll('.city')) el.onclick = () => loadCity(all[+el.dataset.k], saves[+el.dataset.k]);
+  show('#btnLogout', !!SP.refresh);
+  setMode('cities');
+}
+async function loadCity(pl, saved) {
+  setMode('loading'); $('#loadMsg').textContent = `Surveying ${pl.name}...`;
+  try {
+    tracks = pl.demo ? demoTracks(DEMOS.find(d => d.id === pl.id)) : await spTracks(pl.id);
+  } catch (e) { toast('Could not load songs: ' + esc(e.message)); openCities(); return; }
+  if (!tracks.length && !saved) { toast('That playlist has no playable songs.'); openCities(); return; }
+  playlist = pl;
+  city = saved || newCity(pl);
+  city.name = pl.name;
+  // cities saved before electricity get a grid of their own and a grant to build a plant
+  let grant = false;
+  if (!city.wires) { city.wires = new Array(MAP * MAP).fill(0); if (city.buildings.some(b => TYPES[b.type].song)) { city.money += 600; grant = true; } }
+  // refresh song info (cover art etc.) for buildings whose song is still in the playlist
+  const byUri = new Map(tracks.map(t => [t.uri, t]));
+  for (const b of city.buildings) { if (b.track && byUri.has(b.track.uri)) b.track = { ...byUri.get(b.track.uri) }; b.res = b.res || []; }
+  rebuildIndex();
+  for (const b of city.buildings) { b._road = hasRoad(b); if (b.track) Lyrics.request(b.track); }
+  simHourStaffOnly(); computePower();
+  walkers = []; notes = []; sel = null; inside = null; tool = 'select'; speed = 1;
+  cam.z = Math.min(1.4, Math.max(0.7, Math.min(W / (MAP * TW), H / (MAP * TH)) * 1.15));
+  cam.x = W / 2; cam.y = H / 2 - (MAP - 1) * TH / 2 * cam.z;
+  setMode('city'); renderTools(); renderTop(); renderSide();
+  if (!saved) toast(`🎉 Welcome to <b>${esc(pl.name)}</b>! Every building you place plays a new song from the playlist. Start with a few houses next to the road, then a 🏭 power plant to keep the lights on.`);
+  if (grant) toast('⚡ <b>Electricity has come to town!</b> Homes and shops now need power. Here\'s a <b class="good">$600</b> grant: build a 🏭 Power Plant or 🌬️ Wind Turbines and join buildings to them with ⚡ power lines (touching buildings share power too).');
+  saveCity();
+}
+function simHourStaffOnly() { const staff = {}; for (const r of residents()) if (r.job) staff[r.job] = (staff[r.job] || 0) + 1; for (const b of city.buildings) b._staff = staff[b.id] || 0; }
+function leaveCity() { saveCity(); Music.off(); city = null; inside = null; sel = null; openCities(!SP.refresh); }
+
+// =====================================================================
+//  HUD
+// =====================================================================
+function renderTools() {
+  $('#toolbar').innerHTML = TOOLS.map((t, k) => {
+    const T = TYPES[t];
+    const [ic, nm, c] = t === 'select' ? ['👆', 'Select', 'inspect'] : t === 'bulldoze' ? ['🚜', 'Bulldoze', 'clear'] : [T.icon, T.name, money(T.cost)];
+    return `<button data-t="${t}" class="${tool === t ? 'on' : ''}" title="${esc(T ? T.desc : t === 'select' ? 'Click buildings to inspect, double-click to go inside. Drag to pan.' : 'Remove buildings, roads, power lines and trees.')} [${TOOL_KEYS[k]}]"><span class="ic">${ic}</span>${nm}<span class="c">${c}</span></button>`;
+  }).join('');
+  for (const el of document.querySelectorAll('#toolbar button')) el.onclick = () => { tool = el.dataset.t; renderTools(); sfx('click'); };
+}
+function renderTop() {
+  if (!city) return;
+  const all = residents(), avg = all.length ? Math.round(all.reduce((s, r) => s + r.happy, 0) / all.length) : 0;
+  const face = !all.length ? '😶' : avg > 70 ? '😄' : avg > 50 ? '🙂' : avg > 30 ? '😕' : '😠';
+  const hh = String(city.hour).padStart(2, '0');
+  const tb = $('#topbar');
+  if (!tb._built) {
+    tb._built = true;
+    tb.innerHTML = `<button id="btnBack" title="Back to your cities">◀ Cities</button><div class="cname" id="tName"></div><div id="tStats" style="display:flex;gap:14px"></div><div class="grow"></div><div class="stat" id="tDay"></div><div class="speed row" id="tSpeed"></div>`;
+    $('#btnBack').onclick = leaveCity;
+  }
+  setHTML($('#tName'), `📻 ${esc(city.name)}`);
+  setHTML($('#tStats'), `
+    <div class="stat">💰 <b>${money(city.money)}</b><span class="muted ${city.income < 0 ? 'bad' : ''}">${city.income >= 0 ? '+' : ''}${money(city.income)}/day</span></div>
+    <div class="stat">👥 <b>${all.length}</b></div>
+    <div class="stat" title="Average happiness">${face} <b>${avg}%</b></div>
+    <div class="stat" title="Electricity used / made">⚡ <b class="${powerStat.short || powerStat.cut ? 'bad' : ''}">${powerStat.demand}/${powerStat.supply}</b></div>
+    <div class="stat" title="Songs from the playlist that don't have a building yet">🎵 <b>${freeTracks().length}</b> free songs</div>`);
+  setHTML($('#tDay'), `📅 Day <b>${city.day}</b> · ${hh}:00`);
+  if (setHTML($('#tSpeed'), [0, 1, 2, 4].map(s => `<button data-s="${s}" class="${speed === s ? 'on' : ''}" title="${s === 0 ? 'Pause [Space]' : s + 'x speed'}">${s === 0 ? '⏸' : '▶'.repeat(Math.min(s, 3))}</button>`).join('')))
+    for (const el of document.querySelectorAll('#tSpeed button')) el.onclick = () => { speed = +el.dataset.s; renderTop(); };
+  // demand meters
+  const jobs = city.buildings.reduce((s, b) => s + (b._road ? jobsOf(b) : 0), 0), emp = all.filter(r => r.job).length;
+  const houses = city.buildings.filter(b => b.type === 'house'), free = houses.reduce((s, b) => s + capOf(b) - b.res.length, 0);
+  const noFood = houses.filter(h => h.res.length && !near(h, 'shop')).length, noFun = houses.filter(h => h.res.length && !near(h, 'cafe') && !near(h, 'park')).length;
+  const dem = [
+    ['🏠 Homes', clamp((jobs - all.length) / 8 + (free === 0 ? 0.5 : 0) + (all.length < 4 ? 0.6 : 0), 0, 1), '#7dd87d'],
+    ['💼 Jobs', clamp((all.length - emp) / 6, 0, 1), '#6fb2ff'],
+    ['🛒 Groceries', clamp(noFood / Math.max(1, houses.length), 0, 1), '#ffb36b'],
+    ['🎉 Fun', clamp(noFun / Math.max(1, houses.length), 0, 1), '#e86fb0'],
+    ['⚡ Power', clamp((powerStat.short + powerStat.cut) / Math.max(1, city.buildings.filter(powerUse).length) * 1.5, 0, 1), '#f2e14e'],
+  ];
+  setHTML($('#demand'), '<b>City demand</b>' + dem.map(([n, v, c]) => `<div class="dbar"><span style="width:82px">${n}</span><i><u style="width:${Math.round(v * 100)}%;background:${c}"></u></i></div>`).join('') + `<div class="muted" style="margin-top:4px">Jobs ${emp}/${jobs}</div>`);
+}
+// only touches the DOM when the markup really changed, so buttons don't vanish mid-click
+function setHTML(el, h) { if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; }
+function select(b) {
+  sel = b;
+  if (b && b.track) Music.request(b);
+  renderSide();
+}
+function songCard(b, withPlay) {
+  if (!b.track) return '';
+  const playing = Music.cur === b;
+  return `<div class="song"><img src="${esc(b.track.img || '')}" alt=""><div class="tx"><div class="t">${playing ? '🔊 ' : '♪ '}${esc(b.track.name)}</div><div class="a">${esc(b.track.artist)}</div></div>${withPlay ? `<button id="btnPlayB" title="Play this building's song">${playing ? '⏸' : '▶'}</button>` : ''}</div>`;
+}
+function renderSide() {
+  const el = $('#side');
+  if (!sel || mode !== 'city') { el.classList.add('hidden'); return; }
+  const b = sel, T = TYPES[b.type];
+  let lines = '';
+  if (!b._road) lines += `<div class="kv bad">⚠ No road access — this building is closed</div>`;
+  if (b.type === 'house') {
+    const avg = b.res.length ? Math.round(b.res.reduce((s, r) => s + r.happy, 0) / b.res.length) : 0;
+    lines += `<div class="kv"><span>Residents</span><b>${b.res.length} / ${capOf(b)}</b></div>`;
+    if (b.res.length) lines += `<div class="kv"><span>Happiness</span><b class="${avg < 35 ? 'bad' : avg > 65 ? 'good' : ''}">${avg}%</b></div>`;
+    for (const r of b.res) lines += `<div class="kv"><span>${moodFace(r.happy)} ${esc(r.name)}</span><span class="muted">${esc(TRAITS[r.trait].name)}</span></div>`;
+    if (!b.res.length && b._road) lines += `<div class="muted">Waiting for someone to move in...</div>`;
+    lines += `<div class="kv"><span>Nearby</span><span>${near(b, 'shop') ? '🛒' : '<span class="muted">no 🛒</span>'} ${near(b, 'cafe') ? '☕' : '<span class="muted">no ☕</span>'} ${near(b, 'park') ? '🌳' : '<span class="muted">no 🌳</span>'}</span></div>`;
+  } else if (T.jobs) {
+    lines += `<div class="kv"><span>Staff</span><b class="${b._staff ? '' : 'bad'}">${b._staff} / ${jobsOf(b)}</b></div>`;
+    if (!b._staff && b.type === 'power') lines += `<div class="kv muted">No staff yet — running at 60%</div>`;
+    else if (!b._staff && b.type !== 'office') lines += `<div class="kv bad">No staff yet — closed until someone takes the job</div>`;
+    if (b.type !== 'power') lines += `<div class="kv"><span>Interior quality</span><b>${quality(b).toFixed(2)}×</b></div>`;
+    if (T.radius) lines += `<div class="kv"><span>Serves homes within</span><b>${radiusOf(b)} blocks</b></div>`;
+  } else if (b.type === 'park') lines += `<div class="kv"><span>Serves homes within</span><b>${radiusOf(b)} blocks</b></div>`;
+  if (b.type === 'power' || b.type === 'wind') lines += `<div class="kv"><span>⚡ Makes</span><b>${powerOut(b)} power</b></div><div class="kv"><span>City grid</span><b class="${powerStat.short ? 'bad' : ''}">${powerStat.demand} used / ${powerStat.supply} made</b></div><div class="muted">Join buildings to it with ⚡ power lines. Buildings that touch pass power along.</div>`;
+  if (powerUse(b)) lines += `<div class="kv"><span>⚡ Electricity</span><b class="${b._power ? 'good' : 'bad'}">${b._power ? 'On' : 'Off'} · uses ${powerUse(b)}</b></div>` + (b._power ? '' : `<div class="muted bad">${b._why === 'short' ? 'The grid has run out — build another power plant or more turbines.' : 'Not connected — run ⚡ power lines from a power plant, or build it touching a powered building.'}</div>`);
+  el.classList.remove('hidden');
+  if (!setHTML(el, `
+    <div data-b="${b.id}"><div class="bname">${T.icon} ${esc(b.name)}</div><div class="btype">${T.name}${T.song ? ' · Level ' + b.level : ''}</div></div>
+    ${songCard(b, true)}
+    ${lines}
+    <div class="row">${T.song ? '<button class="primary" id="btnEnter">Go inside ▶ [E]</button>' : ''}<button class="warn" id="btnDoze">Bulldoze</button></div>
+    <div class="keys">Double-click a building to go inside.</div>`)) return;
+  if ($('#btnEnter')) $('#btnEnter').onclick = () => enter(b);
+  $('#btnDoze').onclick = () => { bulldoze(b.x, b.y); };
+  if ($('#btnPlayB')) $('#btnPlayB').onclick = () => { if (Music.cur === b && !Music.paused) { Music.paused = true; } else Music.request(b); setTimeout(renderSide, 600); };
+  el.classList.remove('hidden');
+}
+const moodFace = h => h > 70 ? '😄' : h > 50 ? '🙂' : h > 30 ? '😕' : '😠';
+function renderNP() {
+  const el = $('#np');
+  const b = Music.target;
+  const t = b && b.track;
+  let msg = Music.msg;
+  if (!msg && t && !t.uri.startsWith('demo:') && SP.premiumMissing) msg = 'Spotify Premium is needed to play songs.';
+  if (!msg && t && !t.uri.startsWith('demo:') && SP.sdkError && !SP.extDev) msg = SP.sdkError;
+  if (!el._built) {
+    el._built = true;
+    el.innerHTML = `<img id="npImg" alt=""><div class="tx"><div id="npTx"></div><div id="npLyr" class="lyr" title="Lyrics from LRCLIB"></div><input type="range" min="0" max="1" step="0.01" id="vol" title="Volume"></div><button id="npPlay" title="Pause / play"></button>`;
+    $('#vol').value = Music.vol;
+    $('#vol').oninput = e => Music.setVol(+e.target.value);
+    $('#npPlay').onclick = () => { if (!Music.target) return; Music.paused = !Music.paused; renderNP(); };
+  }
+  const src = t ? t.img || '' : '';
+  if ($('#npImg').getAttribute('src') !== src) $('#npImg').setAttribute('src', src);
+  setHTML($('#npTx'), (t ? `<div class="t">${esc(t.name)}</div><div>${esc(t.artist)}</div><div class="muted">📍 ${esc(b.name)}</div>` : '<div class="t">Radio off</div><div class="muted">Click a building to hear its song</div>') + (msg ? `<div class="msg">${esc(msg)}</div>` : ''));
+  $('#npPlay').textContent = t && !Music.paused ? '⏸' : '▶';
+}
+let toastN = 0;
+function toast(html) {
+  const el = document.createElement('div'); el.className = 'toast panel'; el.innerHTML = html;
+  const box = $('#toasts'); box.appendChild(el);
+  while (box.children.length > 5) box.firstChild.remove();
+  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 600); }, 6500);
+}
+function showTip(html, x, y) { const t = $('#tip'); if (!html) { t.classList.add('hidden'); return; } t.innerHTML = html; t.classList.remove('hidden'); t.style.left = Math.min(x + 16, W - t.offsetWidth - 8) + 'px'; t.style.top = Math.min(y + 16, H - t.offsetHeight - 8) + 'px'; }
+function hidePop() { $('#pop').classList.add('hidden'); }
+
+// =====================================================================
+//  interiors
+// =====================================================================
+function enter(b) {
+  if (!b || !b.track) return;
+  inside = b; sel = b; insideTab = 'people'; selRes = null; placing = null; notes = [];
+  Music.request(b);
+  setMode('inside');
+  initPeople(b);
+  renderInsideTop(); renderInsidePanel();
+  sfx('click');
+}
+function exitInside() { const b = inside; inside = null; placing = null; notes = []; cv.style.cursor = 'default'; setMode('city'); renderTop(); select(b); }
+let people = [];
+function initPeople(b) {
+  people = []; chatT = 4 + R() * 4;
+  const atWork = h => h >= 9 && h < 17;
+  if (b.type === 'house') { for (const r of b.res) if (!(r.job && atWork(city.hour))) people.push(mkPerson(r)); }
+  else {
+    for (const r of residents()) if (r.job === b.id && atWork(city.hour)) people.push(mkPerson(r, true));
+    if (b.type !== 'office' && b.type !== 'power' && b._staff && b._road) {
+      const n = Math.min(5, Math.round(quality(b) * 1.5 + 1));
+      for (let k = 0; k < n; k++) people.push(mkPerson({ id: -k - 1, name: 'Visitor', look: { skin: pick(SKIN), hair: pick(HAIR), hs: Math.floor(R() * 5), shirt: pick(SHIRT), pants: '#2c3350' }, happy: 60 + R() * 30 }, false, true));
+    }
+  }
+}
+function mkPerson(r, staff, visitor) { return { r, staff, visitor, u: 0.1 + R() * 0.8, v: 0.35 + R() * 0.3, tu: R(), tv: 0.35 + R() * 0.3, wait: R() * 3, bubble: null, bt: 2 + R() * 6, ph: R() * 10, face: pick(['left', 'right', 'back', 'front']) }; }
+function renderInsideTop() {
+  const el = $('#itop');
+  if (!el._built) { el._built = true; el.innerHTML = `<button id="btnOut">◀ Back to city [Esc]</button><div class="stat panel" id="iMoney"></div><div class="stat panel" id="iDay"></div>`; $('#btnOut').onclick = exitInside; }
+  setHTML($('#iMoney'), '💰 ' + money(city.money));
+  setHTML($('#iDay'), `📅 Day ${city.day} · ${String(city.hour).padStart(2, '0')}:00`);
+}
+function renderInsidePanel() {
+  const b = inside; if (!b) return;
+  const T = TYPES[b.type];
+  const el = $('#ipanel');
+  const scroll = $('#ibody') ? $('#ibody').scrollTop : 0;
+  if (!setHTML(el, `<div class="head" data-b="${b.id}"><div><div class="bname">${T.icon} ${esc(b.name)}</div><div class="btype">${T.name} · Level ${b.level}${b.type === 'house' ? ` · ${b.res.length}/${capOf(b)} residents` : ` · quality ${quality(b).toFixed(2)}×`}</div></div>
+    ${songCard(b)}<button id="btnSong">🎵 Change this building's song</button></div>
+    <div class="tabs"><button data-tab="people" class="${insideTab === 'people' ? 'on' : ''}">${b.type === 'house' ? '👥 Residents' : '👥 Staff'}</button><button data-tab="refurb" class="${insideTab === 'refurb' ? 'on' : ''}">🛠️ Refurbish</button></div>
+    <div id="ibody">${insideTab === 'people' ? peopleHTML(b) : refurbHTML(b)}</div>`)) return;
+  $('#ibody').scrollTop = scroll;
+  for (const t of el.querySelectorAll('.tabs button')) t.onclick = () => { insideTab = t.dataset.tab; placing = null; renderInsidePanel(); };
+  $('#btnSong').onclick = () => songPicker(b);
+  if (insideTab === 'refurb') wireRefurb(b);
+  for (const c of el.querySelectorAll('.res')) c.onclick = () => { selRes = +c.dataset.id; renderInsidePanel(); };
+  for (const cvs of el.querySelectorAll('canvas[data-item]')) drawItemIcon(cvs, cvs.dataset.item, b);
+}
+const portraitCache = {};
+function portrait(r) {
+  const key = r.id + ':' + (r.happy > 70 ? 2 : r.happy > 35 ? 1 : 0);
+  if (portraitCache[key]) return portraitCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = 108; const g = c.getContext('2d');
+  g.fillStyle = '#1d2340'; g.fillRect(0, 0, 108, 108);
+  drawPerson(g, 54, 176, 150, r.look, r.happy, 0, false);
+  return portraitCache[key] = c.toDataURL();
+}
+function needColor(v) { return v > 65 ? '#7dd87d' : v > 35 ? '#f2c14e' : '#ef6b6b'; }
+function peopleHTML(b) {
+  if (b.type !== 'house') {
+    const staff = residents().filter(r => r.job === b.id);
+    let h = `<div class="muted">${b.type === 'power' ? `Makes ${powerOut(b)} ⚡ for every building joined to it. Full staff = full power; renovating makes more.` : b.type === 'office' ? 'Offices give lots of jobs. A nicer interior makes the business earn more.' : `Serves homes within ${radiusOf(b)} blocks. Better furniture = more income and a bigger reach.`}</div>`;
+    h += `<div class="kv"><span>Staff</span><b>${staff.length} / ${jobsOf(b)}</b></div>`;
+    if (!staff.length) h += `<div class="bad">Nobody works here yet. Build houses nearby so people move in and take the jobs.</div>`;
+    for (const r of staff) { const home = city.buildings.find(x => x.res.includes(r)); h += `<div class="res"><div class="top"><img src="${portrait(r)}"><div><div class="nm">${esc(r.name)}</div><div class="tr">${moodFace(r.happy)} ${Math.round(r.happy)}% · lives at ${esc(home ? home.name : '?')}</div></div></div></div>`; }
+    return h;
+  }
+  if (!b.res.length) return `<div class="muted">Nobody lives here yet. ${b._road ? 'Someone will move in soon — a happier city attracts people faster.' : '<span class="bad">Connect it to a road first!</span>'}</div><div class="muted">Tip: decorate first. New residents are picky about walls, floors and furniture.</div>`;
+  return b.res.map(r => {
+    const tr = TRAITS[r.trait], p = r.prefs, wall = WALLS.find(w => w.id === p.color), fl = FLOORS.find(f => f.id === p.floor);
+    const job = r.job ? byId.get(r.job) : null;
+    const like = id => `<span class="chip like ${b.items.some(i => i.id === id) ? '' : ''}">${b.items.some(i => i.id === id) ? '✅' : '❤️'} ${esc(ITEMS[id].name)}</span>`;
+    return `<div class="res ${selRes === r.id ? 'sel' : ''}" data-id="${r.id}">
+      <div class="top"><img src="${portrait(r)}"><div><div class="nm">${esc(r.name)}</div><div class="tr">${r.age} · ${esc(tr.name)} · ${job ? '💼 ' + esc(job.name) : '<span class="bad">unemployed</span>'}</div><div class="hap">${moodFace(r.happy)} ${Math.round(r.happy)}% happy</div></div></div>
+      <div class="quote">"${esc(r._q && r._qd === city.day ? r._q : (r._q = quote(r, b), r._qd = city.day, r._q))}"</div>
+      ${NEEDS.map(k => `<div class="need"><span>${GIVE_IC[k]} ${NEED_NAME[k]}</span><i><u style="width:${r.needs[k]}%;background:${needColor(r.needs[k])}"></u></i><span>${Math.round(r.needs[k])}</span></div>`).join('')}
+      <h4>Wants</h4><div class="wants">${r.wants.length ? r.wants.map(w => `<div class="${w.done ? 'done' : ''}">${w.done ? '✅' : '⬜'} ${esc(wantText(w))} <span class="muted">+${money(w.reward)}</span></div>`).join('') : '<div class="muted">Nothing right now.</div>'}</div>
+      <h4>Home preferences</h4><div class="prefs">
+        <span class="chip">${b.wall === p.color ? '✅' : '🎨'} <i class="sw" style="background:${wall.c}"></i>${esc(wall.name)} walls</span>
+        <span class="chip">${b.floor === p.floor ? '✅' : '🪵'} ${esc(fl.name)}</span>
+        <span class="chip">✨ ${STYLES[p.style]} style</span>
+        ${p.likes.map(like).join('')}
+        <span class="chip no">${b.items.some(i => i.id === p.dislike) ? '😖' : '👎'} ${esc(ITEMS[p.dislike].name)}</span>
+        ${p.artist ? `<span class="chip">${artistMatch(b.track, p.artist) ? '✅' : '🎧'} Loves ${esc(p.artist)}</span>` : ''}
+      </div></div>`;
+  }).join('');
+}
+const LEVEL_COST = b => Math.round(TYPES[b.type].cost * 1.6 * b.level);
+function refurbHTML(b) {
+  const likesBy = {}, disBy = {}, colorBy = {}, floorBy = {};
+  for (const r of b.res) { for (const id of r.prefs.likes) likesBy[id] = (likesBy[id] || 0) + 1; disBy[r.prefs.dislike] = (disBy[r.prefs.dislike] || 0) + 1; colorBy[r.prefs.color] = 1; floorBy[r.prefs.floor] = 1; }
+  const cat = Object.keys(ITEMS).filter(k => b.type === 'house' ? !ITEMS[k].biz : true);
+  return `
+    <div class="muted">Pick furniture below, then click a glowing spot in the room. Click placed furniture to sell it.${b.res.length ? ' ❤️ = a resident loves it, 👎 = someone hates it.' : ''}</div>
+    <h4>Furniture</h4>
+    <div class="cat">${cat.map(k => { const it = ITEMS[k]; const bd = (likesBy[k] ? '❤️' : '') + (disBy[k] ? '👎' : ''); return `<button data-item="${k}" class="${placing === k ? 'on' : ''}" ${city.money < it.cost ? 'disabled' : ''} title="${esc(it.name)} · ${STYLES[it.style]} · ${Object.entries(it.give).map(([g, v]) => GIVE_IC[g] + '+' + v).join(' ')} · goes on the ${it.slot}"><span class="bd">${bd}</span><canvas data-item="${k}" width="112" height="92"></canvas>${esc(it.name)}<span class="pr">${money(it.cost)} ${it.slot === 'wall' ? '· wall' : ''}</span></button>`; }).join('')}</div>
+    <h4>Wallpaper · ${money(40)}</h4>
+    <div class="swatches">${WALLS.map(w => `<button data-wall="${w.id}" class="${b.wall === w.id ? 'cur' : ''}" style="background:${w.c}" title="${esc(w.name)}">${colorBy[w.id] ? '<span class="heart">❤️</span>' : ''}</button>`).join('')}</div>
+    <div class="row pats">${PATTERNS.map(p => `<button data-pat="${p.id}" class="${b.pattern === p.id ? 'on' : ''}">${p.name}</button>`).join('')}</div>
+    <h4>Flooring · ${money(60)}</h4>
+    <div class="row pats">${FLOORS.map(f => `<button data-floor="${f.id}" class="${b.floor === f.id ? 'on' : ''}">${colorBy && floorBy[f.id] ? '❤️ ' : ''}${f.name}</button>`).join('')}</div>
+    <h4>Outside paint · ${money(25)}</h4>
+    <div class="swatches">${OUTSIDE_PAINTS.concat(OUTSIDE_PAINTS.includes(b.paint) ? [] : [b.paint]).map(c => `<button data-paint="${c}" class="${b.paint === c ? 'cur' : ''}" style="background:${c}"></button>`).join('')}<input type="color" id="paintCustom" value="${b.paint}" title="Pick any colour (${money(25)})" style="width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer"></div>
+    <h4>Renovate</h4>
+    ${b.level < 3 ? `<button id="btnLevel" ${city.money < LEVEL_COST(b) ? 'disabled' : ''}>🏗️ Expand to level ${b.level + 1} — ${money(LEVEL_COST(b))}</button><div class="muted">${b.type === 'house' ? `Room for ${TYPES.house.cap[b.level]} residents, ` : 'More jobs, bigger reach, '}more furniture spots, taller building.</div>` : '<div class="muted">Fully renovated (level 3).</div>'}
+    <button class="primary" id="btnRefurbDone" style="margin-top:12px;width:100%">✅ Finish refurbishing</button>`;
+}
+function spend(n) { if (city.money < n) { toast('Not enough money.'); sfx('err'); return false; } city.money -= n; sfx('coin'); renderInsideTop(); return true; }
+function wireRefurb(b) {
+  const el = $('#ipanel');
+  for (const x of el.querySelectorAll('.cat button')) x.onclick = () => { placing = placing === x.dataset.item ? null : x.dataset.item; renderInsidePanel(); };
+  for (const x of el.querySelectorAll('[data-wall]')) x.onclick = () => { const prev = b.wall; if (prev !== x.dataset.wall && spend(40)) { b.wall = x.dataset.wall; afterRefurb(b, { k: 'wall', prev }); } };
+  for (const x of el.querySelectorAll('[data-pat]')) x.onclick = () => { if (b.pattern !== x.dataset.pat && spend(40)) { b.pattern = x.dataset.pat; afterRefurb(b, { k: 'pattern' }); } };
+  for (const x of el.querySelectorAll('[data-floor]')) x.onclick = () => { const prev = b.floor; if (prev !== x.dataset.floor && spend(60)) { b.floor = x.dataset.floor; afterRefurb(b, { k: 'floor', prev }); } };
+  for (const x of el.querySelectorAll('[data-paint]')) x.onclick = () => { if (b.paint !== x.dataset.paint && spend(25)) { b.paint = x.dataset.paint; afterRefurb(b, { k: 'paint' }); } };
+  // onchange, not oninput: only charge once the picker is closed
+  $('#paintCustom').onchange = e => { if (b.paint !== e.target.value && spend(25)) { b.paint = e.target.value; afterRefurb(b, { k: 'paint' }); } };
+  $('#btnRefurbDone').onclick = () => { placing = null; insideTab = 'people'; renderInsidePanel(); sfx('wish'); };
+  if ($('#btnLevel')) $('#btnLevel').onclick = () => { if (spend(LEVEL_COST(b))) { b.level++; toast(`🏗️ ${esc(b.name)} is now level ${b.level}!`); afterRefurb(b, { k: 'level' }); } };
+}
+// w says what just changed ({k:'item', id}, {k:'wall', prev}, ...) so people react to that, not to the room in general
+function afterRefurb(b, w) {
+  // residents react right away (big positive reactions get a little hop)
+  for (const p of people) {
+    let s = null;
+    if (p.r.prefs && b.res.includes(p.r)) s = reaction(p.r, b, w);
+    else if (w && R() < 0.5) s = bystanderReaction(p, b, w);
+    if (s) { p.bubble = s; p.bt = 3.2; p.dance = 0; if (/^(😍|🥳|🎉|🥰|❤️|🥹|🙌)/u.test(s)) p.jump = 0.6; }
+  }
+  for (const r of b.res) { r._q = null; for (const x of r.wants) if (!x.done && wantDone(x, r, b)) updateResident(r, b); }
+  renderInsidePanel();
+}
+const aName = id => (/^[aeiou]/i.test(ITEMS[id].name) ? 'an ' : 'a ') + ITEMS[id].name.toLowerCase();
+function reaction(r, b, w) {
+  const tr = r.trait, nm = id => ITEMS[id].name.toLowerCase();
+  if (w) switch (w.k) {
+    case 'item': {
+      const I = ITEMS[w.id];
+      if (w.id === r.prefs.dislike) return pick(['😖 not ' + aName(w.id) + '!', '🤢 ew, ' + nm(w.id), '😤 who bought that?', '🙈 I can\'t look at it']);
+      if (r.prefs.likes.includes(w.id)) return pick(['😍 ' + aName(w.id) + '!', '❤️ I love it!', '🥹 is that for me?', '🥳 finally!']);
+      if (tr === 'minimal' && b.items.length > 7) return pick(['😵 too much stuff...', '😬 it\'s getting cluttered']);
+      if (ELECTRIC.has(w.id) && b._power === false) return pick(['🔌 it needs power...', '😕 nice, but no electricity']);
+      if (I.style === r.prefs.style) return pick(['✨ so my style', '😊 that fits right in', '👌 good taste']);
+      if (I.give[lowestNeed(r)]) return pick(['🙏 just what I needed', '😌 that helps']);
+      if (I.cost >= 200) return pick(['🤑 fancy!', '😮 that looks expensive']);
+      break;
+    }
+    case 'sell':
+      if (w.id === r.prefs.dislike) return pick(['🥳 good riddance!', '😌 finally, it\'s gone', '🙌 thank you!']);
+      if (r.prefs.likes.includes(w.id)) return pick(['😢 my ' + nm(w.id) + '!', '💔 noooo', '😭 I loved that']);
+      if (tr === 'minimal') return pick(['✨ more space', '😌 less is more']);
+      return pick(['🤷 okay then', '👋 bye bye ' + nm(w.id), '🤔 where did it go?']);
+    case 'wall':
+      if (b.wall === r.prefs.color) return pick(['😍 love the walls!', '🥰 my favourite colour!', '🎨 perfect!']);
+      if (w.prev === r.prefs.color) return pick(['😢 I liked the old colour', '😕 bring back the old walls']);
+      return pick(['🎨 new walls!', '🤔 interesting colour', '👀 fresh look']);
+    case 'floor':
+      if (b.floor === r.prefs.floor) return pick(['🥰 dream floors!', '😍 I love this floor', '🧦 so nice underfoot']);
+      if (w.prev === r.prefs.floor) return pick(['😕 bring back the old floor', '😢 I miss the old floor']);
+      return pick(['🪵 new floor!', '👣 feels different', '👀 shiny']);
+    case 'pattern': return pick(['👀 fancy pattern', '🤔 bold choice', '😊 nice wallpaper', '😵‍💫 that\'s dizzying']);
+    case 'paint': return pick(['🏠 fresh paint!', '👀 the outside looks new', '🎨 nice colour', '😎 the neighbours will be jealous']);
+    case 'level': return pick(['🎉 more room!', '🥳 it\'s huge now!', '🙌 we\'re moving up!', '😍 a bigger home!']);
+    case 'art': return tr === 'creative' ? pick(['😍 a masterpiece!', '🥹 it speaks to me']) : pick(['🖼️ ooh, art!', '👀 nice painting', '🎨 did you paint that?', '🤔 what is it?']);
+    case 'song': {
+      const fan = r.prefs.artist && artistMatch(b.track, r.prefs.artist), was = r.prefs.artist && artistMatch(w.prev, r.prefs.artist);
+      if (fan) return pick(['😍 ' + r.prefs.artist + '!!', '🥳 my favourite!', '🎧 YES']);
+      if (was) return pick(['😢 I miss ' + r.prefs.artist, '💔 bring it back!', '😤 I liked that one']);
+      if (tr === 'audiophile' || tr === 'party') return pick(['🎧 good pick', '💃 ooh, catchy', '🔊 turn it up!']);
+      return pick(['🎶 new song!', '🤔 different vibe', '🎵 I like it', '😐 hmm, okay']);
+    }
+  }
+  if (b.items.some(i => i.id === r.prefs.dislike) && R() < 0.6) return '😖 ' + ITEMS[r.prefs.dislike].name + '...';
+  if (b.wall === r.prefs.color) return '😍 love the walls!';
+  const liked = r.prefs.likes.find(id => b.items.some(i => i.id === id));
+  if (liked) return '❤️ ' + ITEMS[liked].name + '!';
+  return pick(['🙂 nice', '🤔 hmm', '👀 ooh']);
+}
+// staff and visitors notice changes too, they just care less
+function bystanderReaction(p, b, w) {
+  if (w.k === 'song') return pick(['🎶 new song!', '🎵 nice tune', '💃 ooh']);
+  if (w.k === 'level') return pick(['🎉 so big!', '👀 wow']);
+  if (p.staff) return pick(['👀 the boss is redecorating', '🙂 looks nice', '💼 back to work']);
+  return pick(['👀 ooh', '😊 cute', '📸 so aesthetic', '🤔 hmm']);
+}
+// clicking someone: say hi, think out loud, or get annoyed if you keep doing it
+function poke(p) {
+  const now = performance.now(), r = p.r;
+  p.pokes = now - (p.lastPoke || 0) < 4000 ? (p.pokes || 0) + 1 : 1; p.lastPoke = now;
+  p.dance = 0; p.bt = 3;
+  if (p.pokes >= 6) { p.bubble = pick(['😡 STOP poking me!', '😵 I\'m dizzy...', '🙄 seriously?']); return; }
+  if (p.pokes >= 4) { p.bubble = pick(['😠 hey, quit it', '😤 what now?', '😒 again?']); return; }
+  p.jump = 0.5;
+  const x = R();
+  if (x < 0.35) { p.bubble = thought(p); return; }
+  if (x < 0.65 && r.trait) { p.bubble = pick(TRAIT_SAYS[r.trait]); return; }
+  p.bubble = r.happy > 70 ? pick(['👋 hi!', '😄 hey you!', '🤗 hello!', '😊 nice to see you']) : r.happy > 40 ? pick(['🙂 oh, hi', '👀 yes?', '👋 hey', '😐 hello']) : pick(['😒 what?', '😤 not now', '🙄 hmm?', '😞 leave me be']);
+}
+const TRAIT_SAYS = {
+  foodie: ['🍕 is it dinner yet?', '🍳 I could cook something', '😋 snack time?'],
+  homebody: ['🛋️ staying in today', '🧣 so cozy here', '🏠 no place like home'],
+  party: ['🎉 party later?', '🪩 let\'s dance!', '🔊 turn it up!'],
+  bookworm: ['📖 shh, reading', '📚 one more chapter', '🤓 did you know...'],
+  green: ['🌱 water the plants?', '🌿 more plants please', '🌻 it\'s sunny out'],
+  gamer: ['🎮 one more level...', '👾 new high score!', '🕹️ GG'],
+  audiophile: ['🎧 hear that bass?', '💿 vinyl is better', '🎶 great mix'],
+  creative: ['🎨 I have an idea!', '✏️ inspired today', '🖌️ wanna see my sketch?'],
+  minimal: ['✨ less is more', '🧘 calm and tidy', '🤍 simple is good'],
+};
+// two people nearby have a quick back-and-forth
+const CHATS_ANY = [['💬 did you hear?', '😮 no way!'], ['😂 haha', '🤣 stop it'], ['🌧️ think it\'ll rain?', '☀️ nah'], ['🍕 pizza tonight?', '😋 yes please'], ['📱 seen this video?', '😂 lol']];
+function chatLines(a, q) {
+  const b = inside, o = [...CHATS_ANY], ra = a.r, h = city.hour;
+  if (a.visitor || a.staff) {
+    if (b.type === 'cafe') o.push(['☕ try the special', '😋 already did'], ['🧁 these muffins...', '🤤 so good']);
+    if (b.type === 'shop') o.push(['🛒 out of milk again', '🤷 try aisle 3'], ['💸 prices, huh?', '😩 tell me about it']);
+    if (b.type === 'office') o.push(['📊 big meeting today', '😬 don\'t remind me'], ['☕ coffee run?', '🙌 yes']);
+    if (b.type === 'power') o.push(['⚡ load is high today', '🔧 I\'ll check the turbines'], ['🥵 hot in here', '😅 it\'s a power plant']);
+    o.push(['🎶 who picked this song?', '🤷 the owner']);
+  } else {
+    if (ra.prefs.artist && q.r.prefs && ra.prefs.artist === q.r.prefs.artist) o.push(['🎧 ' + ra.prefs.artist + '?', '😍 obviously!'], ['🎧 ' + ra.prefs.artist + ' is the best', '🙌 agreed']);
+    if (ra.prefs.artist && artistMatch(b.track, ra.prefs.artist)) o.push(['😍 I love this song!', '🎶 you play it every day']);
+    const n = lowestNeed(ra);
+    if (ra.needs[n] < 45) o.push({ food: ['🍎 anything to eat?', '🤷 fridge is empty'], fun: ['🥱 so bored', '🎲 let\'s go out'], social: ['💬 how was your day?', '😊 better now'], comfort: ['🛋️ this place is so uncomfy', '😅 tell me about it'] }[n]);
+    if (b._power === false) o.push(['🔦 who turned the lights off?', '⚡ we need a power plant!'], ['📵 my phone is dead', '🕯️ mine too']);
+    if (within(b, 'power', 2)) o.push(['🏭 smell that smoke?', '😷 every day...']);
+    if (ra.job) o.push(['💼 work was long', '😮‍💨 same']); else o.push(['📰 still job hunting', '🍀 you\'ll find one']);
+    if (ra.happy > 70) o.push(['🏡 I love it here', '❤️ me too']);
+    const dis = b.items.find(i => i.id === ra.prefs.dislike);
+    if (dis) o.push(['😖 that ' + ITEMS[dis.id].name.toLowerCase() + '...', '🙈 don\'t look at it']);
+    if (b.items.some(i => i.id === 'painting' && i.art)) o.push(['🖼️ who painted that?', '🎨 a local artist']);
+    if (h >= 22 || h < 6) o.push(['🥱 so sleepy', '🌙 night night']);
+    if (h >= 6 && h < 10) o.push(['☀️ morning!', '☕ need coffee']);
+  }
+  return pick(o);
+}
+let chatT = 6;
+function maybeChat(dt) {
+  chatT -= dt; if (chatT > 0) return;
+  chatT = 5 + R() * 8;
+  const idle = people.filter(p => !p.sing && !p.dance && !p.bubble && !p.chatReply);
+  if (idle.length < 2) return;
+  const a = pick(idle), q = idle.filter(x => x !== a).sort((x, y) => Math.abs(x.u - a.u) + Math.abs(x.v - a.v) - Math.abs(y.u - a.u) - Math.abs(y.v - a.v))[0];
+  const [line, reply] = chatLines(a, q);
+  a.bubble = line; a.bt = 3; a.wait = Math.max(a.wait, 4); a.turn = 5; a.face = q.u > a.u ? 'right' : 'left';
+  q.chatReply = { text: reply, at: 1.4 }; q.wait = Math.max(q.wait, 5); q.turn = 5; q.face = a.u > q.u ? 'right' : 'left';
+  if (a.r.needs) a.r.needs.social = clamp(a.r.needs.social + 1, 0, 100);
+  if (q.r.needs) q.r.needs.social = clamp(q.r.needs.social + 1, 0, 100);
+}
+function wantsToDance(p) {
+  if (Music.cur !== inside || Music.paused || p.staff) return false;
+  if (p.visitor) return inside.type === 'cafe';
+  return p.r.happy > 50 && (artistMatch(inside.track, p.r.prefs.artist) || ['party', 'audiophile', 'creative'].includes(p.r.trait) || p.r.happy > 75);
+}
+function danceLine(p) {
+  if (p.r.prefs && artistMatch(inside.track, p.r.prefs.artist)) return pick(['😍 ' + p.r.prefs.artist + '!', '💃 my song!']);
+  return pick(['💃', '🕺', '🎶 my jam!', '🪩 dance break', '🙌 woo!']);
+}
+function songPicker(b) {
+  const m = $('#modal');
+  m.innerHTML = `<div class="box panel"><div class="bname">🎵 Pick a song for ${esc(b.name)}</div><div class="muted">Picking a song another building uses swaps the two. Residents love a home that plays their favourite artist.</div><input type="text" id="sq" placeholder="Search songs or artists"><div class="list" id="slist"></div><div class="row"><button id="sclose">Close</button></div></div>`;
+  const fans = new Set(b.res.map(r => r.prefs.artist).filter(Boolean));
+  const draw = () => {
+    const q = $('#sq').value.toLowerCase();
+    const list = tracks.filter(t => !q || (t.name + ' ' + t.artist).toLowerCase().includes(q)).slice(0, 200);
+    $('#slist').innerHTML = list.map((t, k) => { const u = songUsed(t.uri); const fan = t.artist.split(', ').some(a => fans.has(a)); return `<div class="trk" data-u="${esc(t.uri)}"><img src="${esc(t.img)}" alt=""><div class="tx"><div><b>${esc(t.name)}</b></div><div class="muted">${fan ? '❤️ ' : ''}${esc(t.artist)}</div></div><div class="used">${u === b ? '🔊 this building' : u ? 'at ' + esc(u.name) : '<span class="good">free</span>'}</div></div>`; }).join('') || '<div class="muted">No songs match.</div>';
+    for (const el of document.querySelectorAll('.trk')) el.onclick = () => {
+      const t = tracks.find(x => x.uri === el.dataset.u), other = songUsed(t.uri);
+      if (other === b) { m.classList.add('hidden'); return; }
+      const prev = b.track;
+      if (other) { other.track = { ...b.track }; other.songPos = 0; other.name = buildingName(other); }
+      b.track = { ...t }; b.songPos = 0; b.name = buildingName(b);
+      m.classList.add('hidden'); Music.request(b, true); sfx('build');
+      toast(`🎵 ${esc(b.name)} now plays <b>${esc(t.name)}</b>${other ? ` (swapped with ${esc(other.name)})` : ''}.`);
+      afterRefurb(b, { k: 'song', prev }); renderInsideTop();
+    };
+  };
+  $('#sq').oninput = draw; $('#sclose').onclick = () => m.classList.add('hidden');
+  m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+  m.classList.remove('hidden'); draw(); $('#sq').focus();
+}
+
+// room geometry
+function room() {
+  const PW = 390, AW = W - PW;
+  const RW = Math.max(300, Math.min(AW - 70, (H - 110) * 1.55, 1150)), RH = RW / 1.55;
+  const x0 = (AW - RW) / 2, y0 = Math.max(70, (H - RH) / 2 + 16), x1 = x0 + RW, y1 = y0 + RH;
+  const bx0 = x0 + RW * 0.12, bx1 = x0 + RW * 0.88, by0 = y0 + RH * 0.07, by1 = y0 + RH * 0.6;
+  return { x0, y0, x1, y1, bx0, bx1, by0, by1, RW, RH, unit: RW / 8.2 };
+}
+function fpt(g, u, v) { const y = lerp(g.by1, g.y1, v); return { x: lerp(lerp(g.bx0, g.x0, v), lerp(g.bx1, g.x1, v), u), y }; }
+function slotPos(g, slot) {
+  const k = +slot[1];
+  if (slot[0] === 'w') return { x: lerp(g.bx0, g.bx1, (k + 0.5) / 5), y: g.by0 + (g.by1 - g.by0) * 0.4, s: g.unit * 0.9, wall: true };
+  const v = slot[0] === 'b' ? 0.1 : 0.84; const p = fpt(g, (k + 0.5) / 6, v);
+  return { x: p.x, y: p.y, s: g.unit * lerp(0.86, 1.12, v) };
+}
+function slotHit(g, slot, mx, my) {
+  const p = slotPos(g, slot);
+  if (p.wall) return Math.abs(mx - p.x) < p.s * 0.45 && Math.abs(my - p.y) < p.s * 0.45;
+  return Math.abs(mx - p.x) < p.s * 0.5 && my < p.y + p.s * 0.12 && my > p.y - p.s * 0.95;
+}
+
+function drawWallpaper(c, g, b, pts, dark) {
+  const w = WALLS.find(x => x.id === b.wall) || WALLS[0];
+  poly(c, pts, dark ? shade(w.c, -0.18) : w.c);
+  c.save(); poly(c, pts); c.clip();
+  const lc = shade(w.c, w.id === 'charcoal' ? 0.15 : -0.1);
+  if (b.pattern === 'stripes') { c.fillStyle = lc; for (let x = g.x0; x < g.x1; x += g.unit * 0.36) c.fillRect(x, g.y0, g.unit * 0.14, g.RH); }
+  else if (b.pattern === 'dots') { for (let y = g.y0; y < g.by1; y += g.unit * 0.3) for (let x = g.x0 + ((y / (g.unit * 0.3)) & 1) * g.unit * 0.15; x < g.x1; x += g.unit * 0.3) circ(c, x, y, g.unit * 0.035, lc); }
+  else if (b.pattern === 'panels') { c.strokeStyle = lc; c.lineWidth = 3; const h = g.by1 - g.by0; c.strokeRect(g.bx0 - 999, g.by0 + h * 0.55, 3000, 0); for (let x = g.bx0 + g.unit * 0.2; x < g.bx1; x += g.unit * 0.95) { c.strokeRect(x, g.by0 + h * 0.62, g.unit * 0.75, h * 0.3); c.strokeRect(x, g.by0 + h * 0.08, g.unit * 0.75, h * 0.4); } }
+  c.restore();
+}
+function drawFloor(c, g, b) {
+  const f = FLOORS.find(x => x.id === b.floor) || FLOORS[0];
+  const pts = [g.bx0, g.by1, g.bx1, g.by1, g.x1, g.y1, g.x0, g.y1];
+  poly(c, pts, f.c);
+  c.save(); poly(c, pts); c.clip();
+  c.lineWidth = 1.5;
+  if (f.id === 'oak' || f.id === 'walnut') {
+    c.strokeStyle = shade(f.c, -0.25);
+    for (let k = 0; k <= 14; k++) { const a = fpt(g, k / 14, 0), z = fpt(g, k / 14, 1); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(z.x, z.y); c.stroke(); }
+    for (let v = 0; v < 1; v += 0.14) { const a = fpt(g, 0, v), z = fpt(g, 1, v); c.globalAlpha = 0.4; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(z.x, z.y); c.stroke(); c.globalAlpha = 1; }
+  } else if (f.id === 'tile' || f.id === 'checker' || f.id === 'concrete') {
+    const n = f.id === 'concrete' ? 4 : 10, m = f.id === 'concrete' ? 2 : 5;
+    for (let a = 0; a < n; a++) for (let d = 0; d < m; d++) {
+      const p1 = fpt(g, a / n, d / m), p2 = fpt(g, (a + 1) / n, d / m), p3 = fpt(g, (a + 1) / n, (d + 1) / m), p4 = fpt(g, a / n, (d + 1) / m);
+      poly(c, [p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y], f.id === 'checker' && (a + d) % 2 ? '#2d2d34' : null, shade(f.c, -0.15));
+    }
+  } else if (f.id === 'carpet') {
+    c.fillStyle = shade(f.c, 0.08); for (let k = 0; k < 400; k++) { const p = fpt(g, (hash('c' + k) % 1000) / 1000, (hash('d' + k) % 1000) / 1000); c.fillRect(p.x, p.y, 2, 2); }
+  }
+  const gr = c.createLinearGradient(0, g.by1, 0, g.y1); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = gr; c.fillRect(g.x0, g.by1, g.RW, g.y1 - g.by1);
+  c.restore();
+}
+function drawInterior(t, dt) {
+  const b = inside, g = room();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const nf = nightF();
+  ctx.fillStyle = mix('#243058', '#0b0e1e', nf); ctx.fillRect(0, 0, W, H);
+  // dollhouse frame in the building's paint
+  rr(ctx, g.x0 - 18, g.y0 - 18, g.RW + 36, g.RH + 30, 16, shade(b.paint, -0.15));
+  if (b.type === 'house') poly(ctx, [g.x0 - 40, g.y0 - 16, g.x0 + g.RW / 2, g.y0 - Math.min(90, g.y0 - 6), g.x1 + 40, g.y0 - 16], '#8a3f35');
+  else { rr(ctx, g.x0 + g.RW * 0.3, g.y0 - 50, g.RW * 0.4, 34, 8, '#20253f'); ctx.fillStyle = '#f2c14e'; ctx.font = `800 ${18}px Segoe UI`; ctx.textAlign = 'center'; ctx.fillText(TYPES[b.type].icon + ' ' + b.name.toUpperCase(), g.x0 + g.RW / 2, g.y0 - 27); }
+  // ceiling, walls, floor
+  poly(ctx, [g.x0, g.y0, g.x1, g.y0, g.bx1, g.by0, g.bx0, g.by0], '#e9e4da');
+  drawWallpaper(ctx, g, b, [g.x0, g.y0, g.bx0, g.by0, g.bx0, g.by1, g.x0, g.y1], true);
+  drawWallpaper(ctx, g, b, [g.x1, g.y0, g.bx1, g.by0, g.bx1, g.by1, g.x1, g.y1], true);
+  drawWallpaper(ctx, g, b, [g.bx0, g.by0, g.bx1, g.by0, g.bx1, g.by1, g.bx0, g.by1], false);
+  drawFloor(ctx, g, b);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(g.bx0, g.by1 - 6, g.bx1 - g.bx0, 6);
+  // window on the left wall showing the sky
+  const wy0 = lerp(g.y0, g.by0, 0.5), wq = [lerp(g.x0, g.bx0, 0.25), lerp(g.y0, g.by0, 0.25) + g.RH * 0.12, lerp(g.x0, g.bx0, 0.75), lerp(g.y0, g.by0, 0.75) + g.RH * 0.13, lerp(g.x0, g.bx0, 0.75), lerp(g.y1, g.by1, 0.75) - g.RH * 0.24, lerp(g.x0, g.bx0, 0.25), lerp(g.y1, g.by1, 0.25) - g.RH * 0.3];
+  poly(ctx, wq, mix('#8fd0f5', '#1a2350', nf), '#fff'); ctx.lineWidth = 1;
+  if (nf > 0.5) circ(ctx, lerp(wq[0], wq[2], 0.5), lerp(wq[1], wq[7], 0.3), 6, '#fff7c8');
+  // ceiling light
+  ctx.strokeStyle = '#555'; ctx.beginPath(); ctx.moveTo(g.x0 + g.RW / 2, g.y0); ctx.lineTo(g.x0 + g.RW / 2, g.by0 + 10); ctx.stroke();
+  const pw = b._power !== false;
+  circ(ctx, g.x0 + g.RW / 2, g.by0 + 16, 9, pw && nf > 0.3 ? '#fff3b0' : '#ddd');
+  // slots
+  const showSlots = insideTab === 'refurb';
+  const all = [...SLOTS_WALL, ...SLOTS_BACK, ...SLOTS_FRONT];
+  for (const slot of all) {
+    if (!unlocked(b, slot)) continue;
+    const it = itemAt(b, slot), p = slotPos(g, slot);
+    const fits = placing && ITEMS[placing].slot === (slot[0] === 'w' ? 'wall' : 'floor');
+    if (showSlots && !it && (!placing || fits)) {
+      ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+      ctx.strokeStyle = hoverSlot === slot ? '#f2c14e' : `rgba(255,255,255,${0.35 + 0.2 * Math.sin(t * 4)})`;
+      if (p.wall) ctx.strokeRect(p.x - p.s * 0.4, p.y - p.s * 0.4, p.s * 0.8, p.s * 0.8);
+      else { ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * 0.45, p.s * 0.12, 0, 0, 7); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  // wall items, back row, people, front row
+  for (const slot of SLOTS_WALL) { const it = itemAt(b, slot); if (it && unlocked(b, slot)) { const p = slotPos(g, slot); drawItem(ctx, it.id, p.x, p.y, p.s, t, b, it); } }
+  for (const slot of SLOTS_BACK) { const it = itemAt(b, slot); if (it) { const p = slotPos(g, slot); drawItem(ctx, it.id, p.x, p.y, p.s, t, b, it); } }
+  updatePeople(dt);
+  const ps = [...people].sort((a, c) => a.v - c.v);
+  for (const p of ps) { const q = fpt(g, p.u, p.v); p._x = q.x; p._y = q.y; p._s = g.unit * lerp(1.05, 1.3, p.v); const jy = p.jump > 0 ? Math.sin(clamp(1 - p.jump / 0.6, 0, 1) * Math.PI) * p._s * 0.2 : 0; drawPerson(ctx, q.x, q.y - jy, p._s, p.r.look, p.r.happy, t + p.ph, p.walking, selRes === p.r.id, !!p.sing, p.face || 'front'); if (p.sing && R() < dt * 3) notes.push({ x: q.x + p._s * 0.1, y: q.y - p._s * 0.95, vx: 14, life: 2, inside: true }); }
+  for (const slot of SLOTS_FRONT) { const it = itemAt(b, slot); if (it && unlocked(b, slot)) { const p = slotPos(g, slot); drawItem(ctx, it.id, p.x, p.y, p.s, t, b, it); } }
+  // placement ghost
+  if (placing && hoverSlot && !itemAt(b, hoverSlot)) { const p = slotPos(g, hoverSlot); ctx.globalAlpha = 0.55; drawItem(ctx, placing, p.x, p.y, p.s, t, b); ctx.globalAlpha = 1; }
+  // karaoke strip along the bottom of the room
+  if (Music.cur === b && Sing.line) {
+    ctx.font = 'italic 600 15px Segoe UI'; ctx.textAlign = 'center';
+    const kl = wrapText(ctx, '🎤 ' + Sing.line, Math.min(560, g.RW - 80)), tw = Math.max(...kl.map(l => ctx.measureText(l).width)) + 36, kh = 12 + kl.length * 20;
+    rr(ctx, g.x0 + g.RW / 2 - tw / 2, g.y0 + 8, tw, kh, 13, 'rgba(10,12,30,.62)');
+    ctx.fillStyle = '#ffe14f'; kl.forEach((l, k) => ctx.fillText(l, g.x0 + g.RW / 2, g.y0 + 27 + k * 20));
+  }
+  // bubbles + names
+  ctx.textAlign = 'center';
+  for (const p of ps) {
+    const label = p.visitor ? '' : p.r.name.split(' ')[0] + (p.staff ? ' (staff)' : '');
+    if (label) { ctx.font = `600 ${12}px Segoe UI`; ctx.fillStyle = 'rgba(0,0,0,.5)'; const w = ctx.measureText(label).width + 10; rr(ctx, p._x - w / 2, p._y + 4, w, 17, 8, 'rgba(0,0,0,.45)'); ctx.fillStyle = '#fff'; ctx.fillText(label, p._x, p._y + 17); }
+    if (p.sing) {
+      // lyric bubble: up to two wrapped lines, purple so it reads as singing, not thinking
+      ctx.font = `italic 600 ${14}px Segoe UI`;
+      const lines = wrapText(ctx, '♪ ' + p.sing.text + ' ♪', 300), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, hh = 10 + lines.length * 18;
+      const bx = clamp(p._x - w / 2, 4, W - 394 - w), by = Math.max(4, p._y - p._s * 1.05 - hh - 8);
+      rr(ctx, bx, by, w, hh, 13, '#5b3fd6'); poly(ctx, [p._x - 6, by + hh - 1, p._x + 6, by + hh - 1, p._x, by + hh + 9], '#5b3fd6');
+      ctx.fillStyle = '#fff'; lines.forEach((l, k) => ctx.fillText(l, bx + w / 2, by + 22 + k * 18));
+    } else if (p.bubble) {
+      ctx.font = `600 ${13}px Segoe UI`; const w = ctx.measureText(p.bubble).width + 16, by = p._y - p._s * 1.05 - 26;
+      rr(ctx, p._x - w / 2, by, w, 24, 12, '#fff'); poly(ctx, [p._x - 5, by + 23, p._x + 5, by + 23, p._x, by + 31], '#fff');
+      ctx.fillStyle = '#222'; ctx.fillText(p.bubble, p._x, by + 16);
+    }
+  }
+  // dim at night (lamps keep it warm); with no power it's dim all day and pitch dark at night
+  if (!pw) { ctx.fillStyle = `rgba(8,10,30,${0.22 + nf * 0.45})`; ctx.fillRect(g.x0, g.y0, g.RW, g.RH); }
+  else if (nf > 0) { const lamps = b.items.filter(i => i.id === 'lamp' || i.id === 'lights' || i.id === 'neon').length; ctx.fillStyle = `rgba(12,16,50,${nf * Math.max(0.08, 0.32 - lamps * 0.08)})`; ctx.fillRect(g.x0, g.y0, g.RW, g.RH); }
+  if (!pw) {
+    const msg = '⚡ No power — ' + (b._why === 'short' ? 'the grid needs more power plants' : 'connect this building to a power plant');
+    ctx.font = '700 14px Segoe UI'; ctx.textAlign = 'center'; const w = ctx.measureText(msg).width + 28;
+    rr(ctx, g.x0 + g.RW / 2 - w / 2, g.y1 - 40, w, 28, 14, 'rgba(120,20,30,.85)'); ctx.fillStyle = '#fff'; ctx.fillText(msg, g.x0 + g.RW / 2, g.y1 - 21);
+  }
+  // music notes drifting from the speaker in the corner
+  if (Music.cur === b && R() < dt * 2) notes.push({ x: g.x0 + 30 + R() * g.RW * 0.2, y: g.y0 + g.RH * 0.5, vx: 10 + R() * 20, life: 3, inside: true });
+  drawNotes(dt, true);
+  if (!people.length) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '600 15px Segoe UI'; ctx.fillText(b.type === 'house' ? (b.res.length ? 'Everyone is out at work.' : 'Nobody lives here yet.') : (b.type === 'power' ? (b._staff ? 'The night shift is out back.' : 'No staff yet — running itself at 60%.') : b._staff ? 'Closed for the night.' : 'No staff yet — closed.'), g.x0 + g.RW / 2, g.y0 + g.RH * 0.45); }
+}
+function updatePeople(dt) {
+  const now = performance.now();
+  maybeChat(dt);
+  for (const p of people) {
+    if (p.jump > 0) p.jump -= dt;
+    if (p.chatReply && (p.chatReply.at -= dt) <= 0) { p.bubble = p.chatReply.text; p.bt = 3; p.chatReply = null; }
+    if (p.sing && now > p.sing.until) p.sing = null;
+    if (p.sing) { p.walking = false; p.bubble = null; p.dance = 0; if (p.face === 'back') p.face = pick(['left', 'right', 'front']); continue; } // stand still and sing
+    p.bt -= dt;
+    if (p.bt <= 0) {
+      if (p.bubble) { p.bubble = null; p.bt = 4 + R() * 8; }
+      else { p.bubble = thought(p); p.bt = 3; }
+    }
+    // dancing on the spot: step side to side
+    if (p.dance > 0) {
+      p.dance -= dt; p.walking = true; p.face = Math.floor(p.dance / 0.35) % 2 ? 'left' : 'right';
+      if (p.dance <= 0) { p.walking = false; p.face = 'front'; p.wait = 1 + R() * 2; }
+      continue;
+    }
+    if (p.wait > 0) {
+      p.wait -= dt; p.walking = false;
+      if (!p.chatReply && wantsToDance(p) && R() < dt * 0.07) { p.dance = 3 + R() * 3; p.bubble = danceLine(p); p.bt = 2.5; if (p.r.needs) p.r.needs.fun = clamp(p.r.needs.fun + 2, 0, 100); continue; }
+      // stood still: look around now and then instead of staring at the player
+      p.turn = (p.turn ?? 1 + R() * 2) - dt;
+      if (p.turn <= 0) { p.turn = 1.5 + R() * 3; p.face = idleFace(p.face); }
+      continue;
+    }
+    const du = p.tu - p.u, dv = p.tv - p.v, d = Math.hypot(du * 2, dv);
+    if (d < 0.01) { p.wait = 1.5 + R() * 4.5; p.face = idleFace(p.face); p.turn = 1 + R() * 2; p.tu = 0.06 + R() * 0.88; p.tv = 0.32 + R() * 0.36; continue; }
+    const sp = 0.12 * dt / d; p.u += du * Math.min(1, sp); p.v += dv * Math.min(1, sp); p.walking = true;
+    // face where you're going: across the room = side view, deeper in = back, coming forward = front
+    p.face = Math.abs(du) * 2.2 > Math.abs(dv) ? (du > 0 ? 'right' : 'left') : dv < 0 ? 'back' : 'front';
+  }
+}
+function idleFace(cur) {
+  const r = R();
+  const f = r < 0.4 ? pick(['left', 'right']) : r < 0.72 ? 'back' : 'front';
+  return f === cur ? pick(['left', 'right', 'back']) : f;
+}
+const ITEM_THOUGHT = {
+  tv: ['📺 what\'s on?', '📺 one more episode'], arcade: ['🕹️ new high score!', '👾 pew pew'], aquarium: ['🐟 blub blub', '🐠 hi fishies'],
+  piano: ['🎹 plink plonk', '🎹 la la la'], records: ['💿 vinyl sounds better', '💿 flip the record'], bookshelf: ['📖 one more chapter', '📚 so many books'],
+  kitchen: ['🍳 what\'s for dinner?', '🧁 baking time?'], coffee: ['☕ espresso time', '☕ smells great'], bed: ['🛏️ nap time?', '😴 that bed...'],
+  couch: ['🛋️ so comfy', '🛋️ couch potato mode'], plant: ['🌱 growing nicely'], monstera: ['🌿 big leaves!'], speakers: ['🔊 turn it up!', '🔊 feel that bass'],
+  easel: ['🎨 feeling inspired'], desk: ['💻 just one email', '💻 scrolling...'], neon: ['✨ so retro'], mirror: ['🪞 looking good'], clock: ['⏰ is it that late?'],
+  lights: ['✨ twinkly'], disc: ['🏆 gold record!'], rug: ['🧶 soft rug'], hangplant: ['🪴 so green'], armchair: ['🪑 my chair'], table: ['🍽️ dinner together?'],
+};
+function thought(p) {
+  const b = inside;
+  if (p.visitor) return pick(b.type === 'shop' ? ['🛒 milk, eggs...', '🍎 fresh!', '💸 pricey', '🧾 receipt?', '🎶 good song', '🛍️'] : ['☕ yum', '🍰 cake!', '💬 haha', '📱 wifi password?', '🎶 good song', '😌 cozy', '😋']);
+  const r = p.r;
+  if (p.staff) {
+    if (b._power === false && R() < 0.6) return pick(['🔦 can\'t work in the dark', '💻 the computers are off!']);
+    const lines = { power: ['⚙️ turbines ok', '🔧 maintenance', '⚡ voltage stable', '🥵 hot in here'], office: ['📊 spreadsheets...', '📞 another call', '☕ break time?', '💼 busy busy'], shop: ['📦 restocking', '🧾 next please!', '💼 busy busy'], cafe: ['☕ order up!', '🧁 fresh muffins', '💼 busy busy'] }[b.type] || ['💼 busy busy'];
+    return pick(R() < 0.2 ? ['🎶 work jam'] : lines);
+  }
+  const n = lowestNeed(r);
+  if (r.needs[n] < 35) return { food: '🍎 so hungry', fun: '🥱 bored...', social: '💭 lonely', comfort: '🛋️ need comfort' }[n];
+  if (b._power === false && R() < 0.5) return pick(['🔦 so dark...', '🕯️ candles again', '📵 phone\'s dying', '🧊 the fridge is off!']);
+  const hr = city.hour;
+  if ((hr >= 23 || hr < 6) && R() < 0.4) return pick(['😴 zzz', '🥱 bedtime', '🌙 so late']);
+  if (hr >= 6 && hr < 9 && R() < 0.3) return pick(['☕ coffee first', '☀️ morning!', '🥱 five more minutes']);
+  if (within(b, 'power', 2) && R() < 0.25) return pick(['🏭 that smoke...', '😷 cough cough']);
+  const own = b.items.filter(i => ITEM_THOUGHT[i.id] && !(ELECTRIC.has(i.id) && b._power === false));
+  if (own.length && R() < 0.25) return pick(ITEM_THOUGHT[pick(own).id]);
+  if (r.job && R() < 0.12) { const j = byId.get(r.job); if (j) return pick(['💼 work tomorrow...', '💼 ' + cleanTitle(j.name) + ' again']); }
+  if (r.happy > 82 && R() < 0.3) return pick(['🥰 love my home', '😌 life is good', '✨ perfect day']);
+  const miss = r.prefs.likes.find(id => !b.items.some(i => i.id === id));
+  if (miss && R() < 0.4) return '💭 ' + (/^[aeiou]/i.test(ITEMS[miss].name) ? 'an ' : 'a ') + ITEMS[miss].name.toLowerCase() + '...';
+  if (b.wall !== r.prefs.color && R() < 0.25) return '💭 ' + WALLS.find(w => w.id === r.prefs.color).name.toLowerCase() + ' walls?';
+  if (r.prefs.artist && artistMatch(b.track, r.prefs.artist)) return '🎧 ' + r.prefs.artist + '!!';
+  if (b.items.some(i => i.id === 'painting' && i.art) && R() < 0.2) return r.trait === 'creative' ? '🖼️ such a good painting' : '🖼️ nice painting';
+  return pick(['🎵 ♪♫', '😊', '💭 ' + cleanTitle(b.track.name), r.happy > 60 ? '❤️ home' : '😐']);
+}
+
+// ---- sing-along: follows the playing song's synced lyrics; now and then someone joins in ----
+const Sing = {
+  idx: -1, uri: '', line: '', streak: null, cooldown: 0, hum: 6, cityBubble: null,
+  tick(dt) {
+    const b = Music.cur;
+    if (!b || !b.track || Music.paused) { if (this.line) { this.line = ''; renderNPLyric(); } this.idx = -1; this.uri = ''; return; }
+    const t = b.track;
+    Lyrics.request(t);
+    if (t.uri !== this.uri) {
+      // new song: wipe the old song's line and anyone still singing it (a song with no lyrics would otherwise keep showing it)
+      this.uri = t.uri; this.idx = -1; this.streak = null; this.line = ''; this.cityBubble = null; renderNPLyric();
+      for (const p of people) p.sing = null;
+    }
+    const ls = Lyrics.lines(t), i = Lyrics.at(t, Music.pos(b) / 1000);
+    if (i !== this.idx) {
+      this.idx = i;
+      const L = i >= 0 ? ls[i] : null;
+      this.line = L && L.text ? L.text : '';
+      renderNPLyric();
+      if (this.line) { const next = ls[i + 1]; this.onLine(b, this.line, clamp((next ? next.t : L.t + 5) - L.t, 1.5, 7) * 1000); }
+    }
+    // looked up and nothing found (instrumental, or LRCLIB doesn't know it): somebody hums instead
+    if (t.uri in Lyrics.raw && !(ls && ls.some(l => l.text))) {
+      this.hum -= dt;
+      if (this.hum <= 0) { this.hum = 9 + R() * 12; this.onLine(b, pick(['hmm hmm hmm', 'la la la...', 'da da da-da', '(whistling)', 'doo doo doo']), 3500, true); }
+    }
+  },
+  onLine(b, text, dur, hum) {
+    const until = performance.now() + dur;
+    if (mode === 'inside' && inside === b) {
+      const cands = people.filter(p => !p.staff || R() < 0.5);
+      if (!cands.length) return;
+      // the same person keeps going for a few lines, so it feels like singing a verse
+      let singers = this.streak && this.streak.left > 0 ? this.streak.who.filter(p => people.includes(p)) : [];
+      if (singers.length) this.streak.left--;
+      else {
+        this.streak = null;
+        if (this.cooldown > 0) { this.cooldown--; return; }
+        if (R() > (hum ? 0.7 : 0.42)) return;
+        const keen = p => p.visitor ? 0.4 : (p.r.prefs && p.r.prefs.artist && artistMatch(b.track, p.r.prefs.artist) ? 3 : 1) * (['audiophile', 'party', 'creative'].includes(p.r.trait) ? 1.8 : 1) * (p.r.happy > 60 ? 1.3 : 0.7);
+        const first = weighted(cands, keen);
+        singers = [first];
+        this.streak = { who: singers, left: hum ? 0 : 1 + Math.floor(R() * 4) };
+        this.cooldown = hum ? 0 : 1 + Math.floor(R() * 4);
+      }
+      for (const p of people) if (p !== singers[0]) p.sing = null;
+      for (const p of singers.slice(0, 1)) { p.sing = { text, until }; if (p.r.needs) p.r.needs.fun = clamp(p.r.needs.fun + 1.5, 0, 100); }
+    } else if (mode === 'city' && (b.type === 'house' ? b.res.length : b._staff) && R() < (hum ? 0.5 : 0.3)) {
+      const who = b.type === 'house' ? pick(b.res).name.split(' ')[0] : pick(residents().filter(r => r.job === b.id).concat([{ name: 'Staff' }])).name.split(' ')[0];
+      this.cityBubble = { b, text, until, who };
+    }
+  },
+};
+function renderNPLyric() { const el = $('#npLyr'); if (el) setHTML(el, Sing.line ? '🎤 ' + esc(Sing.line) : ''); }
+function weighted(arr, w) { const ws = arr.map(w), tot = ws.reduce((a, c) => a + c, 0); let r = R() * tot; for (let i = 0; i < arr.length; i++) { r -= ws[i]; if (r <= 0) return arr[i]; } return arr[arr.length - 1]; }
+function fitText(c, s, maxW) { if (c.measureText(s).width <= maxW) return s; while (s.length > 1 && c.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; }
+function wrapText(c, text, maxW) {
+  const lines = []; let cur = '';
+  for (const w of text.split(/\s+/)) { const next = cur ? cur + ' ' + w : w; if (c.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; } else cur = next; }
+  if (cur) lines.push(cur);
+  return lines.map(l => fitText(c, l, maxW)); // fitText only bites on a single word wider than the bubble
+}
+
+// ---- painting studio: draw your own picture, then it hangs in the frame ----
+const PAINT_COLS = [
+  '#1f1f24', '#4a4a52', '#8a8a94', '#c4c4cc', '#ffffff', '#fff6e0',
+  '#7a1f2b', '#c0392b', '#e85d5d', '#f4a6a6', '#ef8a3c', '#f7b97a',
+  '#b8860b', '#f2c14e', '#fff27a', '#c8e06a', '#7dd87d', '#3f9a4d',
+  '#1e5e3a', '#2bb3a3', '#9fe8df', '#6fb2ff', '#bfe0ff', '#3b5ba8',
+  '#1b2a6b', '#6a4bc4', '#a46de8', '#d9c2f5', '#e86fb0', '#ffc2e0',
+  '#8a5a36', '#c68a5a', '#e8c39e', '#f6dcc4', '#5a3a22', '#2e1d12'];
+function paintEditor(b, it) {
+  const m = $('#modal'), PW_ = 240, PH_ = 160;
+  let color = '#1f1f24', size = 5, mode2 = 'brush', frame = it.frame || 'gold', drawing = false, last = null;
+  const undo = [];
+  // tools in a column on the left, the canvas on the right as big as the screen allows
+  m.innerHTML = `<div class="box panel" style="width:min(1400px,97vw);max-height:96vh;overflow:auto;background:#111528">
+    <div class="row" style="align-items:center;justify-content:space-between"><div class="bname">🖌️ Paint a picture for ${esc(b.name)}</div><button class="primary" id="pfinish" style="flex:none;padding:8px 22px">✅ Finish</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+      <div style="flex:1 1 230px;max-width:280px;display:flex;flex-direction:column;gap:10px">
+        <div class="muted">Draw anything, then hit Finish to hang it up. Creative residents love original art.</div>
+        <div class="row" style="gap:8px;align-items:center"><span id="pcur" title="Current colour" style="width:34px;height:34px;border-radius:50%;flex:none;border:3px solid #fff;background:${color}"></span><span class="muted">Colour</span>
+          <input type="color" id="pcustom" value="#e86fb0" title="Pick any colour" style="width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer;flex:none;margin-left:auto"></div>
+        <div id="pcols" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px">${PAINT_COLS.map(c => `<button data-c="${c}" style="background:${c};aspect-ratio:1;min-width:0;width:100%;padding:0;border:2px solid ${c === color ? '#f2c14e' : '#fff3'}"></button>`).join('')}</div>
+        <div class="row pats"><button data-tool="brush" class="on">🖌️ Brush</button><button data-tool="fill">🪣 Fill</button><button data-tool="erase">🧽 Eraser</button></div>
+        <div class="row pats"><button data-sz="2">Fine</button><button data-sz="5" class="on">Medium</button><button data-sz="12">Thick</button><button data-sz="26">Huge</button></div>
+        <div class="row pats" id="pframes"><span class="muted" style="align-self:center">Frame:</span>${Object.entries(FRAMES).map(([k, c]) => `<button data-fr="${k}" class="${k === frame ? 'on' : ''}"><span class="sw" style="background:${c}"></span> ${k}</button>`).join('')}</div>
+        <div class="row"><button id="pundo" title="Ctrl+Z">↶ Undo</button><button id="pclear">Clear</button><button id="pcancel">Cancel</button></div>
+        <button class="primary" id="psave">✅ Finish &amp; hang it up</button>
+      </div>
+      <div style="flex:999 1 400px;display:flex;justify-content:center;min-width:0">
+        <canvas id="pc" width="${PW_}" height="${PH_}" style="position:static;box-sizing:border-box;width:min(100%,calc((96vh - 110px) * 1.5));aspect-ratio:3/2;border-radius:8px;background:#fff;cursor:crosshair;touch-action:none;border:8px solid ${FRAMES[frame]}"></canvas>
+      </div>
+    </div></div>`;
+  const pc = $('#pc'), g = pc.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, PW_, PH_);
+  if (it.art) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, PW_, PH_); im.src = it.art; }
+  // measure inside the frame border so the brush lands right under the cursor
+  const pos = e => { const r = pc.getBoundingClientRect(); return { x: (e.clientX - r.left - pc.clientLeft) / pc.clientWidth * PW_, y: (e.clientY - r.top - pc.clientTop) / pc.clientHeight * PH_ }; };
+  const snap = () => { undo.push(g.getImageData(0, 0, PW_, PH_)); if (undo.length > 30) undo.shift(); };
+  const stroke = (a, z) => { g.strokeStyle = mode2 === 'erase' ? '#ffffff' : color; g.lineWidth = size; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(z.x + 0.01, z.y); g.stroke(); };
+  pc.onpointerdown = e => {
+    snap(); const p = pos(e);
+    if (mode2 === 'fill') { floodFill(g, Math.floor(p.x), Math.floor(p.y), color); return; }
+    drawing = true; last = p; stroke(p, p); pc.setPointerCapture(e.pointerId);
+  };
+  pc.onpointermove = e => { if (!drawing) return; const p = pos(e); stroke(last, p); last = p; };
+  pc.onpointerup = pc.onpointercancel = () => { drawing = false; };
+  const doUndo = () => { if (undo.length) g.putImageData(undo.pop(), 0, 0); };
+  window.__paintUndo = doUndo;
+  const setColor = c => { color = c; $('#pcur').style.background = c; if (mode2 === 'erase') setTool('brush'); for (const x of m.querySelectorAll('#pcols button')) x.style.borderColor = x.dataset.c === c ? '#f2c14e' : '#fff3'; };
+  const setTool = tl => { mode2 = tl; for (const x of m.querySelectorAll('[data-tool]')) x.classList.toggle('on', x.dataset.tool === tl); pc.style.cursor = tl === 'fill' ? 'cell' : 'crosshair'; };
+  for (const x of m.querySelectorAll('#pcols button')) x.onclick = () => setColor(x.dataset.c);
+  $('#pcustom').oninput = e => setColor(e.target.value);
+  for (const x of m.querySelectorAll('[data-sz]')) x.onclick = () => { size = +x.dataset.sz; for (const y of m.querySelectorAll('[data-sz]')) y.classList.toggle('on', y === x); };
+  for (const x of m.querySelectorAll('[data-tool]')) x.onclick = () => setTool(x.dataset.tool);
+  for (const x of m.querySelectorAll('[data-fr]')) x.onclick = () => { frame = x.dataset.fr; pc.style.borderColor = FRAMES[frame]; for (const y of m.querySelectorAll('[data-fr]')) y.classList.toggle('on', y === x); };
+  $('#pundo').onclick = doUndo;
+  $('#pclear').onclick = () => { snap(); g.fillStyle = '#fff'; g.fillRect(0, 0, PW_, PH_); };
+  const close = () => { m.classList.add('hidden'); window.__paintUndo = null; };
+  $('#pcancel').onclick = close;
+  $('#psave').onclick = $('#pfinish').onclick = () => {
+    it.art = pc.toDataURL('image/png'); it.frame = frame; close(); sfx('wish');
+    afterRefurb(b, { k: 'art' });
+  };
+  m.onclick = null; // a stray click outside shouldn't throw the drawing away
+  m.classList.remove('hidden');
+}
+function floodFill(g, x, y, hex) {
+  const w = g.canvas.width, h = g.canvas.height;
+  if (x < 0 || y < 0 || x >= w || y >= h) return;
+  const d = g.getImageData(0, 0, w, h), a = d.data, [r, gr, bl] = hexToRgb(hex), i0 = (y * w + x) * 4;
+  const tr = a[i0], tg = a[i0 + 1], tb = a[i0 + 2];
+  if (Math.abs(tr - r) + Math.abs(tg - gr) + Math.abs(tb - bl) < 10) return;
+  const like = i => Math.abs(a[i] - tr) + Math.abs(a[i + 1] - tg) + Math.abs(a[i + 2] - tb) < 90; // soaks into anti-aliased edges
+  const seen = new Uint8Array(w * h), st = [x, y];
+  while (st.length) {
+    const yy = st.pop(), xx = st.pop(), k = yy * w + xx;
+    if (xx < 0 || yy < 0 || xx >= w || yy >= h || seen[k] || !like(k * 4)) continue;
+    seen[k] = 1; a[k * 4] = r; a[k * 4 + 1] = gr; a[k * 4 + 2] = bl; a[k * 4 + 3] = 255;
+    st.push(xx + 1, yy, xx - 1, yy, xx, yy + 1, xx, yy - 1);
+  }
+  g.putImageData(d, 0, 0);
+}
+
+// ---- furniture drawings: (x, y) = feet on the floor (or centre for wall items), s = size ----
+function drawItem(c, id, x, y, s, t, b, it) {
+  const f = DRAW[id]; if (!f) return;
+  c.save(); f(c, x, y, s, t || 0, b, it); c.restore();
+}
+const FRAMES = { gold: '#c9a13b', wood: '#7b5233', black: '#1f1f24', white: '#f4f1ea', pink: '#ff7fca' };
+const DRAW = {
+  bed(c, x, y, s) { shadowE(c, x, y, s * 0.55); rr(c, x - s * 0.5, y - s * 0.3, s, s * 0.28, 4, '#7a5534'); rr(c, x - s * 0.48, y - s * 0.4, s * 0.96, s * 0.14, 6, '#f6f2ea'); rr(c, x - s * 0.18, y - s * 0.42, s * 0.66, s * 0.17, 6, '#5d86c9'); rr(c, x - s * 0.44, y - s * 0.47, s * 0.22, s * 0.1, 5, '#fff'); rr(c, x - s * 0.55, y - s * 0.68, s * 0.1, s * 0.68, 3, '#6a4a2e'); },
+  couch(c, x, y, s) { shadowE(c, x, y, s * 0.55); rr(c, x - s * 0.46, y - s * 0.62, s * 0.92, s * 0.3, 10, '#a84e40'); rr(c, x - s * 0.46, y - s * 0.36, s * 0.92, s * 0.26, 6, '#c0604f'); rr(c, x - s * 0.55, y - s * 0.46, s * 0.14, s * 0.38, 6, '#963f33'); rr(c, x + s * 0.41, y - s * 0.46, s * 0.14, s * 0.38, 6, '#963f33'); c.fillStyle = '#4a2a20'; c.fillRect(x - s * 0.44, y - s * 0.1, s * 0.05, s * 0.1); c.fillRect(x + s * 0.39, y - s * 0.1, s * 0.05, s * 0.1); c.strokeStyle = '#963f33'; c.beginPath(); c.moveTo(x, y - s * 0.36); c.lineTo(x, y - s * 0.12); c.stroke(); },
+  armchair(c, x, y, s) { shadowE(c, x, y, s * 0.35); rr(c, x - s * 0.28, y - s * 0.7, s * 0.56, s * 0.42, 12, '#c98a2e'); rr(c, x - s * 0.3, y - s * 0.36, s * 0.6, s * 0.24, 7, '#d39b3a'); rr(c, x - s * 0.36, y - s * 0.46, s * 0.12, s * 0.36, 6, '#b47a26'); rr(c, x + s * 0.24, y - s * 0.46, s * 0.12, s * 0.36, 6, '#b47a26'); c.fillStyle = '#4a2a20'; c.fillRect(x - s * 0.26, y - s * 0.12, s * 0.05, s * 0.12); c.fillRect(x + s * 0.21, y - s * 0.12, s * 0.05, s * 0.12); },
+  table(c, x, y, s) { shadowE(c, x, y, s * 0.45); c.fillStyle = '#6e4529'; c.fillRect(x - s * 0.38, y - s * 0.42, s * 0.06, s * 0.42); c.fillRect(x + s * 0.32, y - s * 0.42, s * 0.06, s * 0.42); rr(c, x - s * 0.46, y - s * 0.47, s * 0.92, s * 0.08, 3, '#8a5a36'); circ(c, x - s * 0.15, y - s * 0.5, s * 0.07, '#fff'); rr(c, x + s * 0.1, y - s * 0.66, s * 0.08, s * 0.18, 3, '#6fb2ff'); circ(c, x + s * 0.14, y - s * 0.7, s * 0.06, '#ef6b8b'); },
+  kitchen(c, x, y, s) { shadowE(c, x, y, s * 0.55); rr(c, x - s * 0.5, y - s * 0.48, s * 0.66, s * 0.48, 3, '#e9e6df'); rr(c, x - s * 0.52, y - s * 0.52, s * 0.7, s * 0.06, 2, '#555'); circ(c, x - s * 0.34, y - s * 0.53, s * 0.05, '#222'); circ(c, x - s * 0.16, y - s * 0.53, s * 0.05, '#222'); c.strokeStyle = '#bbb'; c.strokeRect(x - s * 0.46, y - s * 0.4, s * 0.26, s * 0.32); c.strokeRect(x - s * 0.16, y - s * 0.4, s * 0.26, s * 0.32); rr(c, x + s * 0.18, y - s * 1.0, s * 0.34, s * 1.0, 5, '#dfe6ea'); c.fillStyle = '#9aa'; c.fillRect(x + s * 0.21, y - s * 0.62, s * 0.28, s * 0.02); c.fillRect(x + s * 0.44, y - s * 0.9, s * 0.03, s * 0.2); },
+  plant(c, x, y, s) { shadowE(c, x, y, s * 0.18); poly(c, [x - s * 0.15, y - s * 0.24, x + s * 0.15, y - s * 0.24, x + s * 0.11, y, x - s * 0.11, y], '#c46a3c'); for (let k = 0; k < 6; k++) circ(c, x + Math.cos(k) * s * 0.11, y - s * 0.34 - Math.sin(k * 2) * s * 0.08, s * 0.1, k % 2 ? '#3f9a4d' : '#59b85f'); },
+  monstera(c, x, y, s) { shadowE(c, x, y, s * 0.25); rr(c, x - s * 0.17, y - s * 0.3, s * 0.34, s * 0.3, 5, '#e8e1d4'); c.fillStyle = '#2f7d3d'; for (let k = 0; k < 7; k++) { c.save(); c.translate(x, y - s * 0.3); c.rotate(-1.4 + k * 0.45); c.beginPath(); c.ellipse(0, -s * 0.4, s * 0.12, s * 0.26, 0, 0, 7); c.fill(); c.restore(); } },
+  lamp(c, x, y, s, t) { shadowE(c, x, y, s * 0.15); c.fillStyle = '#333'; c.fillRect(x - s * 0.015, y - s * 0.95, s * 0.03, s * 0.95); c.beginPath(); c.ellipse(x, y - 2, s * 0.12, s * 0.03, 0, 0, 7); c.fill(); poly(c, [x - s * 0.09, y - s * 1.12, x + s * 0.09, y - s * 1.12, x + s * 0.16, y - s * 0.92, x - s * 0.16, y - s * 0.92], '#f3d27a'); if (nightF() > 0.2) { const gr = c.createRadialGradient(x, y - s * 0.9, 1, x, y - s * 0.9, s * 0.8); gr.addColorStop(0, 'rgba(255,230,150,.35)'); gr.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = gr; c.fillRect(x - s, y - s * 1.8, s * 2, s * 1.8); } },
+  tv(c, x, y, s, t) { shadowE(c, x, y, s * 0.45); rr(c, x - s * 0.42, y - s * 0.26, s * 0.84, s * 0.26, 3, '#5a4632'); rr(c, x - s * 0.38, y - s * 0.76, s * 0.76, s * 0.46, 4, '#111'); const gr = c.createLinearGradient(x - s * 0.35, 0, x + s * 0.35, 0); gr.addColorStop(0, `hsl(${(t * 40) % 360},60%,45%)`); gr.addColorStop(1, `hsl(${(t * 40 + 120) % 360},60%,35%)`); rr(c, x - s * 0.35, y - s * 0.73, s * 0.7, s * 0.4, 3, gr); },
+  arcade(c, x, y, s, t) { shadowE(c, x, y, s * 0.25); rr(c, x - s * 0.22, y - s * 1.0, s * 0.44, s * 1.0, 4, '#3a2a7a'); rr(c, x - s * 0.2, y - s * 1.0, s * 0.4, s * 0.12, 3, '#ff4fa0'); rr(c, x - s * 0.17, y - s * 0.82, s * 0.34, s * 0.28, 3, '#0b0b18'); circ(c, x - s * 0.05 + Math.sin(t * 3) * s * 0.08, y - s * 0.68, s * 0.03, '#ffe14f'); rr(c, x - s * 0.22, y - s * 0.52, s * 0.44, s * 0.08, 2, '#2a1e5a'); circ(c, x - s * 0.08, y - s * 0.48, s * 0.025, '#ef6b6b'); circ(c, x + s * 0.06, y - s * 0.48, s * 0.025, '#6fb2ff'); },
+  bookshelf(c, x, y, s) { shadowE(c, x, y, s * 0.38); rr(c, x - s * 0.36, y - s * 1.02, s * 0.72, s * 1.02, 3, '#7b5233'); const cols = ['#e85d5d', '#5d8de8', '#f2c14e', '#5dc28a', '#a46de8', '#eee']; for (let r = 0; r < 4; r++) { const yy = y - s * 0.98 + r * s * 0.245; c.fillStyle = '#5a3a22'; c.fillRect(x - s * 0.32, yy + s * 0.2, s * 0.64, s * 0.03); let xx = x - s * 0.31; let k = r * 3; while (xx < x + s * 0.27) { const w = s * (0.04 + (hash('bk' + k) % 4) * 0.012); c.fillStyle = cols[hash('c' + k) % cols.length]; c.fillRect(xx, yy + s * (0.04 + (k % 3) * 0.015), w, s * 0.16 - (k % 3) * s * 0.015); xx += w + 1; k++; } } },
+  records(c, x, y, s, t) { shadowE(c, x, y, s * 0.4); rr(c, x - s * 0.36, y - s * 0.4, s * 0.72, s * 0.4, 4, '#9b6b43'); c.fillStyle = '#7a5232'; for (let k = 0; k < 6; k++) c.fillRect(x - s * 0.3 + k * s * 0.1, y - s * 0.32, s * 0.06, s * 0.26); rr(c, x - s * 0.34, y - s * 0.48, s * 0.68, s * 0.09, 3, '#2b2b2b'); c.fillStyle = '#111'; c.beginPath(); c.ellipse(x - s * 0.05, y - s * 0.5, s * 0.2, s * 0.05, 0, 0, 7); c.fill(); c.fillStyle = Music.cur === inside ? `hsl(${(t * 200) % 360},70%,60%)` : '#e85d5d'; c.beginPath(); c.ellipse(x - s * 0.05, y - s * 0.5, s * 0.05, s * 0.015, 0, 0, 7); c.fill(); c.strokeStyle = '#ccc'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + s * 0.25, y - s * 0.52); c.lineTo(x + s * 0.05, y - s * 0.5); c.stroke(); },
+  piano(c, x, y, s) { shadowE(c, x, y, s * 0.5); rr(c, x - s * 0.47, y - s * 0.82, s * 0.94, s * 0.82, 4, '#1d1b1e'); rr(c, x - s * 0.44, y - s * 0.5, s * 0.88, s * 0.1, 2, '#fafafa'); c.fillStyle = '#111'; for (let k = 0; k < 14; k++) if (k % 7 !== 2 && k % 7 !== 6) c.fillRect(x - s * 0.42 + k * s * 0.062, y - s * 0.5, s * 0.03, s * 0.06); c.fillStyle = '#333'; c.fillRect(x - s * 0.42, y - s * 0.4, s * 0.06, s * 0.4); c.fillRect(x + s * 0.36, y - s * 0.4, s * 0.06, s * 0.4); rr(c, x - s * 0.12, y - s * 0.75, s * 0.24, s * 0.16, 2, '#f3efe6'); },
+  aquarium(c, x, y, s, t) { shadowE(c, x, y, s * 0.45); rr(c, x - s * 0.4, y - s * 0.34, s * 0.8, s * 0.34, 3, '#3a3a44'); rr(c, x - s * 0.42, y - s * 0.82, s * 0.84, s * 0.48, 4, 'rgba(90,180,230,.75)'); c.fillStyle = '#2f7d3d'; for (let k = 0; k < 4; k++) c.fillRect(x - s * 0.3 + k * s * 0.18, y - s * 0.55 - (k % 2) * s * 0.1, s * 0.03, s * 0.2 + (k % 2) * s * 0.1); for (let k = 0; k < 3; k++) { const fx = x + Math.sin(t * 0.8 + k * 2) * s * 0.3, fy = y - s * (0.5 + k * 0.08); const dir = Math.cos(t * 0.8 + k * 2) > 0 ? 1 : -1; poly(c, [fx, fy, fx - dir * s * 0.08, fy - s * 0.035, fx - dir * s * 0.08, fy + s * 0.035], ['#ff9f43', '#ffe14f', '#ef6b8b'][k]); } },
+  easel(c, x, y, s) { c.strokeStyle = '#7a5232'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(x - s * 0.25, y); c.lineTo(x, y - s * 0.95); c.lineTo(x + s * 0.25, y); c.moveTo(x, y - s * 0.95); c.lineTo(x + s * 0.05, y); c.stroke(); rr(c, x - s * 0.26, y - s * 0.86, s * 0.52, s * 0.42, 2, '#fbf8f0'); circ(c, x - s * 0.1, y - s * 0.7, s * 0.08, '#6fb2ff'); circ(c, x + s * 0.08, y - s * 0.6, s * 0.1, '#f2c14e'); circ(c, x + s * 0.12, y - s * 0.74, s * 0.05, '#ef6b6b'); },
+  rug(c, x, y, s) { c.fillStyle = '#b0485a'; c.beginPath(); c.ellipse(x, y - s * 0.05, s * 0.55, s * 0.14, 0, 0, 7); c.fill(); c.strokeStyle = '#f2c14e'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - s * 0.05, s * 0.4, s * 0.09, 0, 0, 7); c.stroke(); },
+  speakers(c, x, y, s, t) { const pulse = Music.cur === inside ? 1 + Math.max(0, Math.sin(t * 9)) * 0.12 : 1; for (const dx of [-0.28, 0.28]) { shadowE(c, x + dx * s, y, s * 0.16); rr(c, x + dx * s - s * 0.15, y - s * 0.9, s * 0.3, s * 0.9, 4, '#1f1f24'); circ(c, x + dx * s, y - s * 0.66, s * 0.08, '#444'); circ(c, x + dx * s, y - s * 0.32, s * 0.12 * pulse, '#555'); circ(c, x + dx * s, y - s * 0.32, s * 0.05, '#222'); } },
+  desk(c, x, y, s, t) { shadowE(c, x, y, s * 0.45); c.fillStyle = '#555'; c.fillRect(x - s * 0.4, y - s * 0.44, s * 0.04, s * 0.44); c.fillRect(x + s * 0.36, y - s * 0.44, s * 0.04, s * 0.44); rr(c, x - s * 0.46, y - s * 0.48, s * 0.92, s * 0.06, 2, '#d8cbb3'); rr(c, x - s * 0.2, y - s * 0.84, s * 0.4, s * 0.28, 3, '#222'); rr(c, x - s * 0.18, y - s * 0.82, s * 0.36, s * 0.24, 2, `hsl(${200 + Math.sin(t) * 20},60%,45%)`); c.fillStyle = '#222'; c.fillRect(x - s * 0.02, y - s * 0.56, s * 0.04, s * 0.08); rr(c, x - s * 0.12, y - s * 0.52, s * 0.24, s * 0.03, 1, '#444'); },
+  coffee(c, x, y, s) { shadowE(c, x, y, s * 0.35); rr(c, x - s * 0.34, y - s * 0.46, s * 0.68, s * 0.46, 3, '#7a5232'); rr(c, x - s * 0.36, y - s * 0.5, s * 0.72, s * 0.05, 2, '#3a3a3a'); rr(c, x - s * 0.16, y - s * 0.82, s * 0.32, s * 0.32, 4, '#c0c4c8'); rr(c, x - s * 0.1, y - s * 0.62, s * 0.2, s * 0.06, 2, '#333'); rr(c, x - s * 0.05, y - s * 0.56, s * 0.1, s * 0.06, 1, '#fff'); },
+  counter(c, x, y, s) { shadowE(c, x, y, s * 0.55); rr(c, x - s * 0.5, y - s * 0.52, s, s * 0.52, 3, '#3e5a7a'); rr(c, x - s * 0.53, y - s * 0.56, s * 1.06, s * 0.06, 2, '#d8cbb3'); rr(c, x + s * 0.12, y - s * 0.76, s * 0.26, s * 0.2, 3, '#333'); rr(c, x + s * 0.15, y - s * 0.74, s * 0.2, s * 0.08, 2, '#7dd87d'); },
+  shelves(c, x, y, s) { shadowE(c, x, y, s * 0.5); rr(c, x - s * 0.47, y - s * 0.96, s * 0.94, s * 0.96, 3, '#ddd'); const cols = ['#ef6b6b', '#f2c14e', '#7dd87d', '#ff9f43', '#6fb2ff', '#e86fb0']; for (let r = 0; r < 4; r++) { const yy = y - s * 0.9 + r * s * 0.23; c.fillStyle = '#aaa'; c.fillRect(x - s * 0.45, yy + s * 0.18, s * 0.9, s * 0.025); for (let k = 0; k < 7; k++) circ(c, x - s * 0.38 + k * s * 0.125, yy + s * 0.12, s * 0.05, cols[(r * 7 + k) % 6]); } },
+  stage(c, x, y, s, t) { rr(c, x - s * 0.55, y - s * 0.16, s * 1.1, s * 0.16, 3, '#2a2035'); rr(c, x - s * 0.55, y - s * 0.2, s * 1.1, s * 0.05, 2, '#4a3a60'); c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - s * 0.2); c.lineTo(x, y - s * 0.85); c.stroke(); circ(c, x, y - s * 0.88, s * 0.05, '#333'); const gr = c.createRadialGradient(x, y - s * 0.3, 2, x, y - s * 0.3, s * 0.6); gr.addColorStop(0, `hsla(${(t * 60) % 360},80%,70%,.35)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x - s * 0.6, y - s * 1, s * 1.2, s); },
+  poster(c, x, y, s, t, b) { rr(c, x - s * 0.3, y - s * 0.38, s * 0.6, s * 0.76, 3, '#222'); const im = b && b.track && img(b.track.img); if (im) c.drawImage(im, x - s * 0.26, y - s * 0.34, s * 0.52, s * 0.52); else rr(c, x - s * 0.26, y - s * 0.34, s * 0.52, s * 0.52, 2, '#e86fb0'); c.fillStyle = '#fff'; c.font = `700 ${Math.max(7, s * 0.08)}px Segoe UI`; c.textAlign = 'center'; c.fillText((b && b.track ? cleanTitle(b.track.name) : 'TOUR').slice(0, 14).toUpperCase(), x, y + s * 0.3); },
+  painting(c, x, y, s, t, b, it) { rr(c, x - s * 0.42, y - s * 0.3, s * 0.84, s * 0.6, 3, FRAMES[it && it.frame] || FRAMES.gold); const art = it && it.art && img(it.art); if (art) { c.drawImage(art, x - s * 0.36, y - s * 0.24, s * 0.72, s * 0.48); return; } rr(c, x - s * 0.36, y - s * 0.24, s * 0.72, s * 0.48, 2, '#9fd0f0'); poly(c, [x - s * 0.36, y + s * 0.24, x - s * 0.1, y - s * 0.04, x + s * 0.1, y + s * 0.12, x + s * 0.22, y + s * 0.0, x + s * 0.36, y + s * 0.24], '#5d9a4f'); circ(c, x + s * 0.2, y - s * 0.12, s * 0.06, '#ffe14f'); },
+  clock(c, x, y, s) { circ(c, x, y, s * 0.24, '#333'); circ(c, x, y, s * 0.21, '#fafafa'); const h = city ? city.hour : 0, m = (simAcc % 1) * 60; c.strokeStyle = '#222'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(h / 12 * Math.PI * 2) * s * 0.11, y - Math.cos(h / 12 * Math.PI * 2) * s * 0.11); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(m / 60 * Math.PI * 2) * s * 0.17, y - Math.cos(m / 60 * Math.PI * 2) * s * 0.17); c.stroke(); },
+  shelf(c, x, y, s) { rr(c, x - s * 0.42, y + s * 0.1, s * 0.84, s * 0.06, 2, '#7b5233'); rr(c, x - s * 0.34, y - s * 0.14, s * 0.12, s * 0.24, 2, '#e85d5d'); rr(c, x - s * 0.2, y - s * 0.1, s * 0.1, s * 0.2, 2, '#5d8de8'); circ(c, x + s * 0.08, y + s * 0.02, s * 0.08, '#f2c14e'); poly(c, [x + s * 0.22, y + s * 0.1, x + s * 0.36, y + s * 0.1, x + s * 0.33, y - s * 0.04, x + s * 0.25, y - s * 0.04], '#c46a3c'); circ(c, x + s * 0.29, y - s * 0.1, s * 0.07, '#59b85f'); },
+  neon(c, x, y, s, t) { c.shadowColor = '#ff4fb0'; c.shadowBlur = 14 + Math.sin(t * 5) * 4; c.strokeStyle = '#ff7fca'; c.lineWidth = 4; c.beginPath(); if (c.roundRect) c.roundRect(x - s * 0.38, y - s * 0.2, s * 0.76, s * 0.4, 10); else c.rect(x - s * 0.38, y - s * 0.2, s * 0.76, s * 0.4); c.stroke(); c.fillStyle = '#9ff3ff'; c.shadowColor = '#4fe3ff'; c.font = `800 ${s * 0.26}px Segoe UI`; c.textAlign = 'center'; c.fillText('♪ ON AIR', x, y + s * 0.09); },
+  mirror(c, x, y, s) { c.fillStyle = '#c9a13b'; c.beginPath(); c.ellipse(x, y, s * 0.24, s * 0.36, 0, 0, 7); c.fill(); const gr = c.createLinearGradient(x - s * 0.2, y - s * 0.3, x + s * 0.2, y + s * 0.3); gr.addColorStop(0, '#e8f2f8'); gr.addColorStop(0.5, '#a9c4d6'); gr.addColorStop(1, '#dfeaf2'); c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, s * 0.2, s * 0.32, 0, 0, 7); c.fill(); },
+  hangplant(c, x, y, s) { c.strokeStyle = '#888'; c.beginPath(); c.moveTo(x, y - s * 0.5); c.lineTo(x - s * 0.1, y - s * 0.08); c.moveTo(x, y - s * 0.5); c.lineTo(x + s * 0.1, y - s * 0.08); c.stroke(); poly(c, [x - s * 0.14, y - s * 0.08, x + s * 0.14, y - s * 0.08, x + s * 0.1, y + s * 0.08, x - s * 0.1, y + s * 0.08], '#e8e1d4'); for (let k = 0; k < 7; k++) circ(c, x - s * 0.18 + k * s * 0.06, y + s * 0.05 + Math.abs(k - 3) * -s * 0.02 + (k % 2) * s * 0.18, s * 0.06, k % 2 ? '#3f9a4d' : '#59b85f'); },
+  lights(c, x, y, s, t) { c.strokeStyle = '#555'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - s * 0.55, y - s * 0.2); c.quadraticCurveTo(x, y + s * 0.2, x + s * 0.55, y - s * 0.2); c.stroke(); const cols = ['#ffe14f', '#ff7fca', '#9ff3ff', '#7dd87d']; for (let k = 0; k < 9; k++) { const u = k / 8, px = lerp(x - s * 0.55, x + s * 0.55, u), py = (1 - u) * (1 - u) * (y - s * 0.2) + 2 * u * (1 - u) * (y + s * 0.2) + u * u * (y - s * 0.2); c.shadowColor = cols[k % 4]; c.shadowBlur = 8 + 4 * Math.sin(t * 3 + k); circ(c, px, py + 4, s * 0.035, cols[k % 4]); } },
+  disc(c, x, y, s) { rr(c, x - s * 0.3, y - s * 0.36, s * 0.6, s * 0.72, 3, '#222'); circ(c, x, y - s * 0.04, s * 0.22, '#e8c04f'); circ(c, x, y - s * 0.04, s * 0.06, '#8a6a1f'); c.fillStyle = '#e8c04f'; c.fillRect(x - s * 0.2, y + s * 0.22, s * 0.4, s * 0.05); },
+};
+function drawItemIcon(cvs, id, b) {
+  const g = cvs.getContext('2d'); g.clearRect(0, 0, cvs.width, cvs.height);
+  const wall = ITEMS[id].slot === 'wall';
+  drawItem(g, id, cvs.width / 2, wall ? cvs.height / 2 : cvs.height - 6, wall ? 92 : 80, 1, b);
+}
+
+// ---- people ----
+// face: 'front' | 'back' | 'left' | 'right'
+function drawPerson(c, x, y, s, look, mood, t, walking, hi, singing, face = 'front') {
+  const bob = walking ? Math.abs(Math.sin(t * 8)) * s * 0.025 : Math.sin(t * 2) * s * 0.005;
+  const sw = walking ? Math.sin(t * 8) * s * 0.06 : 0;
+  const side = face === 'left' ? -1 : face === 'right' ? 1 : 0;
+  shadowE(c, x, y, s * 0.17);
+  c.fillStyle = look.pants;
+  if (side) { c.fillRect(x - s * 0.04 + sw * side * 0.7, y - s * 0.32, s * 0.08, s * 0.32); c.fillRect(x - s * 0.04 - sw * side * 0.7, y - s * 0.32, s * 0.08, s * 0.32); }
+  else { c.fillRect(x - s * 0.09 + sw * 0.4, y - s * 0.32, s * 0.07, s * 0.32); c.fillRect(x + s * 0.02 - sw * 0.4, y - s * 0.32, s * 0.07, s * 0.32); }
+  const by = y - s * 0.62 - bob;
+  if (hi) { c.strokeStyle = '#f2c14e'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, s * 0.22, s * 0.05, 0, 0, 7); c.stroke(); }
+  const bw = side ? 0.22 : 0.3;
+  rr(c, x - s * bw / 2, by, s * bw, s * 0.34, s * 0.09, look.shirt);
+  c.fillStyle = look.skin;
+  if (side) c.fillRect(x - s * 0.025 - sw * side * 0.6, by + s * 0.06, s * 0.05, s * 0.21); // one arm, swinging
+  else { c.fillRect(x - s * 0.2 - sw * 0.3, by + s * 0.05, s * 0.05, s * 0.22); c.fillRect(x + s * 0.15 + sw * 0.3, by + s * 0.05, s * 0.05, s * 0.22); }
+  const hx = x + side * s * 0.01, hy = by - s * 0.15, hr = s * 0.16;
+  if (face === 'back') {
+    // back of the head: all hair, no face
+    if (look.hs === 1) rr(c, hx - hr * 1.05, hy - hr * 0.3, hr * 2.1, hr * 1.9, hr * 0.6, look.hair);
+    circ(c, hx, hy, hr, look.skin);
+    if (look.hs === 4) { circ(c, hx - hr * 0.98, hy + hr * 0.1, hr * 0.2, look.skin); circ(c, hx + hr * 0.98, hy + hr * 0.1, hr * 0.2, look.skin); return; }
+    circ(c, hx, hy - hr * 0.08, hr * 1.04, look.hair);
+    if (look.hs === 2) circ(c, hx, hy - hr * 0.75, hr * 0.42, shade(look.hair, -0.12));
+    if (look.hs === 3) for (let k = 0; k < 9; k++) circ(c, hx + Math.cos(k / 9 * Math.PI * 2) * hr * 0.85, hy - hr * 0.1 + Math.sin(k / 9 * Math.PI * 2) * hr * 0.85, hr * 0.34, look.hair);
+    return;
+  }
+  if (side) {
+    if (look.hs === 1) rr(c, hx - side * hr * 1.05 - (side > 0 ? 0 : hr * 0.1), hy - hr * 0.3, hr * 1.15, hr * 1.9, hr * 0.5, look.hair);
+    circ(c, hx, hy, hr, look.skin);
+    circ(c, hx + side * hr * 0.98, hy + hr * 0.15, hr * 0.16, look.skin); // nose
+    if (look.hs !== 4) {
+      c.fillStyle = look.hair; c.beginPath(); c.arc(hx - side * hr * 0.1, hy - hr * 0.1, hr * 1.04, Math.PI, Math.PI * 2); c.fill();
+      circ(c, hx - side * hr * 0.5, hy, hr * 0.62, look.hair);
+      if (look.hs === 2) circ(c, hx - side * hr * 0.85, hy - hr * 0.8, hr * 0.4, look.hair);
+      if (look.hs === 3) for (let k = 0; k < 5; k++) circ(c, hx - side * hr * (0.9 - k * 0.35), hy - hr * (0.75 - Math.abs(k - 1) * 0.1) + (k === 0 ? hr * 0.6 : 0), hr * 0.34, look.hair);
+    }
+    circ(c, hx + side * hr * 0.42, hy + hr * 0.02, Math.max(1, hr * 0.12), '#222');
+    c.strokeStyle = '#5a2a22'; c.lineWidth = Math.max(1, hr * 0.1); c.beginPath();
+    const mx = hx + side * hr * 0.58, my = hy + hr * 0.5;
+    if (singing) { c.fillStyle = '#5a2a22'; c.ellipse(mx, my, hr * 0.12, hr * (0.1 + 0.1 * Math.abs(Math.sin(t * 7))), 0, 0, 7); c.fill(); }
+    else if (mood > 60) { c.moveTo(mx - side * hr * 0.2, my - hr * 0.05); c.quadraticCurveTo(mx, my + hr * 0.12, mx + side * hr * 0.12, my - hr * 0.08); }
+    else if (mood < 35) { c.moveTo(mx - side * hr * 0.2, my + hr * 0.05); c.quadraticCurveTo(mx, my - hr * 0.1, mx + side * hr * 0.12, my + hr * 0.06); }
+    else { c.moveTo(mx - side * hr * 0.18, my); c.lineTo(mx + side * hr * 0.1, my); }
+    c.stroke();
+    if (mood > 60) circ(c, hx + side * hr * 0.25, hy + hr * 0.38, hr * 0.16, 'rgba(255,120,120,.35)');
+    return;
+  }
+  if (look.hs === 1) rr(c, hx - hr * 1.05, hy - hr * 0.3, hr * 2.1, hr * 1.9, hr * 0.6, look.hair);
+  circ(c, hx, hy, hr, look.skin);
+  c.fillStyle = look.hair;
+  if (look.hs === 0 || look.hs === 1) { c.beginPath(); c.arc(hx, hy - hr * 0.1, hr * 1.04, Math.PI * 1.02, Math.PI * 1.98); c.fill(); }
+  else if (look.hs === 2) { c.beginPath(); c.arc(hx, hy - hr * 0.1, hr * 1.02, Math.PI, Math.PI * 2); c.fill(); circ(c, hx, hy - hr * 1.1, hr * 0.42, look.hair); }
+  else if (look.hs === 3) { for (let k = 0; k < 7; k++) circ(c, hx + Math.cos(Math.PI + k / 6 * Math.PI) * hr * 0.9, hy - hr * 0.2 + Math.sin(Math.PI + k / 6 * Math.PI) * hr * 0.9, hr * 0.34, look.hair); }
+  c.fillStyle = '#222'; circ(c, hx - hr * 0.36, hy + hr * 0.05, Math.max(1, hr * 0.12), '#222'); circ(c, hx + hr * 0.36, hy + hr * 0.05, Math.max(1, hr * 0.12), '#222');
+  c.strokeStyle = '#5a2a22'; c.lineWidth = Math.max(1, hr * 0.1); c.beginPath();
+  if (singing) { c.fillStyle = '#5a2a22'; c.ellipse(hx, hy + hr * 0.5, hr * 0.17, hr * (0.12 + 0.12 * Math.abs(Math.sin(t * 7))), 0, 0, 7); c.fill(); }
+  else if (mood > 60) c.arc(hx, hy + hr * 0.3, hr * 0.32, 0.15 * Math.PI, 0.85 * Math.PI);
+  else if (mood < 35) c.arc(hx, hy + hr * 0.68, hr * 0.3, 1.2 * Math.PI, 1.8 * Math.PI);
+  else { c.moveTo(hx - hr * 0.25, hy + hr * 0.48); c.lineTo(hx + hr * 0.25, hy + hr * 0.48); }
+  c.stroke();
+  if (mood > 60) { c.fillStyle = 'rgba(255,120,120,.35)'; circ(c, hx - hr * 0.6, hy + hr * 0.35, hr * 0.16, 'rgba(255,120,120,.35)'); circ(c, hx + hr * 0.6, hy + hr * 0.35, hr * 0.16, 'rgba(255,120,120,.35)'); }
+}
+
+// =====================================================================
+//  city rendering
+// =====================================================================
+function nightF() {
+  if (!city) return 0;
+  const h = city.hour + (simAcc % 1);
+  if (h >= 21 || h < 5) return 1;
+  if (h >= 18) return (h - 18) / 3;
+  if (h < 7) return 1 - (h - 5) / 2;
+  return 0;
+}
+const tc = (i, j) => ({ x: (i - j) * TW / 2, y: (i + j) * TH / 2 });
+function toTile(mx, my) {
+  const wx = (mx - cam.x) / cam.z, wy = (my - cam.y) / cam.z;
+  return { i: Math.round((wx / (TW / 2) + wy / (TH / 2)) / 2), j: Math.round((wy / (TH / 2) - wx / (TW / 2)) / 2) };
+}
+function diamond(c, i, j, fill, stroke, scale = 1) {
+  const p = tc(i, j), w = TW / 2 * scale, h = TH / 2 * scale;
+  poly(c, [p.x, p.y - h, p.x + w, p.y, p.x, p.y + h, p.x - w, p.y], fill, stroke);
+}
+function isoBox(c, cx, cy, hw, hh, h, col) {
+  const W_ = [cx - hw, cy], S = [cx, cy + hh], E = [cx + hw, cy], N = [cx, cy - hh];
+  poly(c, [W_[0], W_[1], S[0], S[1], S[0], S[1] - h, W_[0], W_[1] - h], shade(col, -0.12));
+  poly(c, [S[0], S[1], E[0], E[1], E[0], E[1] - h, S[0], S[1] - h], shade(col, -0.3));
+  poly(c, [N[0], N[1] - h, E[0], E[1] - h, S[0], S[1] - h, W_[0], W_[1] - h], shade(col, 0.12));
+  return { W: W_, S, E, N, h };
+}
+// point on the left (W->S) or right (S->E) face, u along the edge, v = height fraction
+function facePt(box, right, u, v) { const a = right ? box.S : box.W, b = right ? box.E : box.S; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - box.h * v]; }
+function faceRect(c, box, right, u0, u1, v0, v1, col) { const p1 = facePt(box, right, u0, v0), p2 = facePt(box, right, u1, v0), p3 = facePt(box, right, u1, v1), p4 = facePt(box, right, u0, v1); poly(c, [...p1, ...p2, ...p3, ...p4], col); }
+function windows(c, box, rows, cols, lit, glowOnly) {
+  for (const right of [false, true]) for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const on = lit && (hash(box.N[0] + ',' + box.N[1] + r + k + right) % 3 !== 0);
+    if (glowOnly && !on) continue;
+    const u0 = 0.15 + k * (0.7 / cols), v0 = 0.25 + r * (0.65 / rows);
+    faceRect(c, box, right, u0, u0 + 0.7 / cols * 0.62, v0, v0 + 0.65 / rows * 0.55, on ? (glowOnly ? 'rgba(255,214,120,.9)' : '#ffe39a') : (right ? '#3d5a7a' : '#5b7fa6'));
+  }
+}
+function drawBuilding(c, b, t, glowOnly) {
+  const p = tc(b.x, b.y), cx = p.x, cy = p.y;
+  const night = nightF() > 0.3, lit = night && (b.type !== 'house' || b.res.length > 0) && b._road && b._power !== false;
+  const L = b.level;
+  if (b.type === 'wind') {
+    if (glowOnly) return;
+    c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(cx + 3, cy + 1, 8, 4, 0, 0, 7); c.fill();
+    c.strokeStyle = '#e9edf2'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 48); c.stroke();
+    const a0 = t * 2.4 + (b.id || 0); c.strokeStyle = '#f7f9fb'; c.lineWidth = 2.5; c.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { const a = a0 + k * Math.PI * 2 / 3; c.beginPath(); c.moveTo(cx, cy - 48); c.lineTo(cx + Math.cos(a) * 18, cy - 48 + Math.sin(a) * 18); c.stroke(); }
+    c.lineCap = 'butt'; circ(c, cx, cy - 48, 3, '#c9ced6');
+    b._top = cy - 70; return;
+  }
+  if (b.type === 'park') {
+    if (glowOnly) return;
+    diamond(c, b.x, b.y, '#5da84a'); c.strokeStyle = '#d9c9a0'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx - TW * 0.25, cy - TH * 0.25); c.lineTo(cx + TW * 0.25, cy + TH * 0.25); c.stroke();
+    tree(c, cx - 14, cy - 2, 1); tree(c, cx + 12, cy - 6, 0.85); tree(c, cx + 2, cy + 8, 0.7);
+    rr(c, cx - 8, cy + 2, 12, 3, 1, '#8a5a36');
+    return;
+  }
+  const col = b.paint;
+  const hw = TW * 0.36, hh = TH * 0.36;
+  if (!glowOnly) { c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(cx + 4, cy + 2, hw * 1.1, hh * 1.1, 0, 0, 7); c.fill(); }
+  let box, topY;
+  if (b.type === 'house') {
+    const h = 16 + (L - 1) * 13;
+    box = isoBox(glowOnly ? nullCtx : c, cx, cy, hw, hh, h, col);
+    if (!glowOnly) {
+      for (let f = 0; f < L; f++) { const v0 = (f * 13 + 4) / h, v1 = v0 + 8 / h; faceRect(c, box, true, 0.2, 0.42, v0, v1, lit ? '#ffe39a' : '#5b7fa6'); faceRect(c, box, true, 0.58, 0.8, v0, v1, lit ? '#ffe39a' : '#5b7fa6'); if (f > 0) faceRect(c, box, false, 0.35, 0.65, v0, v1, lit ? '#ffe39a' : '#5b7fa6'); }
+      faceRect(c, box, false, 0.4, 0.6, 0, Math.min(0.75, 11 / h), '#6a4a2e');
+      const apex = [cx, cy - h - 18], roofC = ['#a8473a', '#3f6e8f', '#5a5a66', '#7a4f8f', '#3f7d55'][hash(b.id + 'r') % 5];
+      poly(c, [box.W[0] - 3, box.W[1] - h, box.S[0], box.S[1] - h + 3, apex[0], apex[1]], shade(roofC, 0));
+      poly(c, [box.S[0], box.S[1] - h + 3, box.E[0] + 3, box.E[1] - h, apex[0], apex[1]], shade(roofC, -0.25));
+      poly(c, [box.W[0] - 3, box.W[1] - h, box.N[0], box.N[1] - h - 2, apex[0], apex[1]], shade(roofC, 0.15));
+      c.fillStyle = '#6a5550'; c.fillRect(cx + 8, cy - h - 16, 4, 9);
+    } else if (lit) { for (let f = 0; f < L; f++) { const v0 = (f * 13 + 4) / h, v1 = v0 + 8 / h; faceRect(c, box, true, 0.2, 0.42, v0, v1, 'rgba(255,214,120,.9)'); faceRect(c, box, true, 0.58, 0.8, v0, v1, 'rgba(255,214,120,.9)'); } }
+    topY = cy - h - 22;
+  } else if (b.type === 'shop' || b.type === 'cafe') {
+    const h = 20 + (L - 1) * 12;
+    box = isoBox(glowOnly ? nullCtx : c, cx, cy, hw, hh, h, col);
+    if (!glowOnly) {
+      faceRect(c, box, false, 0.12, 0.88, 0.08, 0.5, lit ? '#ffe39a' : '#7fb5d6');
+      faceRect(c, box, true, 0.12, 0.88, 0.08, 0.5, lit ? '#f7d488' : '#5b8fb0');
+      for (let k = 0; k < 6; k++) { faceRect(c, box, false, k / 6, (k + 1) / 6, 0.52, 0.66, k % 2 ? '#fff' : (b.type === 'shop' ? '#3fa65a' : '#c0504f')); faceRect(c, box, true, k / 6, (k + 1) / 6, 0.52, 0.66, k % 2 ? '#ddd' : (b.type === 'shop' ? '#2f8a48' : '#a03f3e')); }
+      if (L > 1) windows(c, { ...box, h }, 1, 2, lit, false);
+      rr(c, cx - 13, cy - h - 16, 26, 14, 4, '#20253f'); c.font = '10px Segoe UI'; c.textAlign = 'center'; c.fillText(TYPES[b.type].icon, cx, cy - h - 5);
+      if (b.type === 'cafe') { rr(c, box.S[0] - 18, box.S[1] + 2, 8, 2, 1, '#555'); circ(c, box.S[0] - 14, box.S[1] - 6, 6, '#f2c14e'); }
+    } else if (lit) { faceRect(c, box, false, 0.12, 0.88, 0.08, 0.5, 'rgba(255,214,120,.8)'); faceRect(c, box, true, 0.12, 0.88, 0.08, 0.5, 'rgba(255,214,120,.6)'); }
+    topY = cy - h - 18;
+  } else if (b.type === 'office') {
+    const h = 46 + (L - 1) * 26;
+    box = isoBox(glowOnly ? nullCtx : c, cx, cy, hw * 0.92, hh * 0.92, h, col);
+    windows(c, box, 3 + (L - 1) * 2, 3, lit, glowOnly);
+    if (!glowOnly) { c.strokeStyle = '#555'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, cy - h - hh); c.lineTo(cx, cy - h - hh - 12); c.stroke(); circ(c, cx, cy - h - hh - 13, 2, Math.sin(t * 3) > 0 ? '#ff4f4f' : '#661f1f'); }
+    topY = cy - h - 26;
+  } else if (b.type === 'power') {
+    const h = 22 + (L - 1) * 10, chx = cx - 7, chTop = cy - h - 30 - L * 6;
+    box = isoBox(glowOnly ? nullCtx : c, cx, cy, hw, hh, h, col);
+    windows(c, box, 1, 3, lit, glowOnly);
+    if (!glowOnly) {
+      faceRect(c, box, false, 0.4, 0.62, 0, Math.min(0.6, 12 / h), '#3a3f4a');
+      c.fillStyle = '#b9b2a8'; c.fillRect(chx - 5, chTop, 10, cy - h - chTop);
+      c.fillStyle = '#c0392b'; c.fillRect(chx - 5, chTop + 3, 10, 4); c.fillRect(chx - 5, chTop + 13, 10, 4);
+      if (b._power) for (let k = 0; k < 4; k++) { const ph = (t * 0.5 + k / 4 + (b.id || 0) * 0.13) % 1; circ(c, chx + ph * 14, chTop - 4 - ph * 26, 3 + ph * 7, `rgba(215,215,225,${0.55 * (1 - ph)})`); }
+      rr(c, cx + 3, cy - h - 13, 16, 12, 3, '#20253f'); c.font = '9px Segoe UI'; c.textAlign = 'center'; c.fillText('⚡', cx + 11, cy - h - 4);
+    }
+    topY = chTop - 18;
+  }
+  b._top = topY;
+}
+// power line pole for a tile: middle of grass, edge of a road
+function polePos(k) { const p = tc(k % MAP, (k / MAP) | 0), road = city.tiles[k] === 1; return { x: p.x + (road ? TW * 0.3 : 0), y: p.y }; }
+function drawPole(c, k) {
+  const p = polePos(k);
+  c.strokeStyle = '#6b4a2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x, p.y - 22); c.moveTo(p.x - 6, p.y - 19); c.lineTo(p.x + 6, p.y - 19); c.stroke();
+}
+function drawCables(c, showLive) {
+  const cable = (a, z, live) => {
+    c.strokeStyle = showLive ? (live ? '#ffe14f' : '#ff6b6b') : 'rgba(25,25,30,.8)'; c.lineWidth = showLive ? 1.6 : 1;
+    c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo((a.x + z.x) / 2, (a.y + z.y) / 2 + 5, z.x, z.y); c.stroke();
+  };
+  for (let k = 0; k < city.wires.length; k++) {
+    if (!city.wires[k]) continue;
+    const i = k % MAP, j = (k / MAP) | 0, p = polePos(k), top = { x: p.x, y: p.y - 19 };
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!inMap(i + di, j + dj)) continue;
+      const n = idx(i + di, j + dj);
+      if (city.wires[n] && (di > 0 || dj > 0)) { const q = polePos(n); cable(top, { x: q.x, y: q.y - 19 }, powerGrid[k]); }
+      else if (bAt[n]) { const q = tc(i + di, j + dj); cable(top, { x: q.x, y: q.y - 14 }, powerGrid[k]); }
+    }
+  }
+}
+const nullCtx = { beginPath() { }, moveTo() { }, lineTo() { }, closePath() { }, fill() { }, stroke() { } };
+function tree(c, x, y, s) { c.fillStyle = '#6a4a2e'; c.fillRect(x - 1.5 * s, y - 10 * s, 3 * s, 10 * s); circ(c, x, y - 14 * s, 8 * s, '#3f8a45'); circ(c, x - 4 * s, y - 11 * s, 6 * s, '#4c9e50'); circ(c, x + 4 * s, y - 17 * s, 5 * s, '#5bb35d'); }
+function drawGround(c, i, j) {
+  const k = idx(i, j), t = city.tiles[k], p = tc(i, j);
+  if (t === 1) {
+    diamond(c, i, j, '#c9c4b8'); diamond(c, i, j, '#5b5f66', null, 0.82);
+    c.strokeStyle = '#f2d36b'; c.lineWidth = 1.5; c.setLineDash([4, 4]);
+    const dirs = [[1, 0, TW / 4, TH / 4], [-1, 0, -TW / 4, -TH / 4], [0, 1, -TW / 4, TH / 4], [0, -1, TW / 4, -TH / 4]];
+    let n = 0;
+    for (const [di, dj, dx, dy] of dirs) if (inMap(i + di, j + dj) && city.tiles[idx(i + di, j + dj)] === 1) { c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + dx, p.y + dy); c.stroke(); n++; }
+    c.setLineDash([]);
+  } else {
+    const v = hash(k + 'g') % 3;
+    diamond(c, i, j, ['#86c46a', '#7fbd63', '#8bc970'][v], 'rgba(0,0,0,.04)');
+  }
+}
+function drawWalker(c, w, t) {
+  const p = tc(w.i, w.j);
+  // heading down the screen shows a side view, heading up shows their back
+  const dx = (w.ti - w.pi) - (w.tj - w.pj), dy = (w.ti - w.pi) + (w.tj - w.pj);
+  const face = dy < 0 ? 'back' : dx > 0 ? 'right' : dx < 0 ? 'left' : 'front';
+  drawPerson(c, p.x + w.ox, p.y + w.oy, 13, w.look, 70, t + w.ph, true, false, false, face);
+  if (w.em) { c.font = '10px Segoe UI'; c.textAlign = 'center'; circ(c, p.x + w.ox, p.y + w.oy - 25, 7, 'rgba(255,255,255,.9)'); c.fillText(w.em, p.x + w.ox, p.y + w.oy - 21.5); }
+}
+function walkerEmote() {
+  const o = ['👋', '😊', '🎵', '☕', '🛍️', '💬', '🙂'];
+  if (nightF() > 0.5) o.push('🌙', '🥱', '🌙');
+  else o.push('☀️', '😎');
+  if (powerStat.short + powerStat.cut) o.push('😬', '🔦', '⚡');
+  if (Music.cur) o.push('🎶', '💃');
+  const all = residents(), avg = all.length ? all.reduce((s, r) => s + r.happy, 0) / all.length : 60;
+  if (avg < 35) o.push('😠', '😤'); else if (avg > 70) o.push('😄', '❤️');
+  return pick(o);
+}
+function updateWalkers(dt) {
+  const roads = []; for (let k = 0; k < city.tiles.length; k++) if (city.tiles[k] === 1) roads.push(k);
+  const want = roads.length ? Math.min(45, 2 + Math.floor(residents().length * 0.7)) : 0;
+  while (walkers.length < want) { const k = pick(roads); const i = k % MAP, j = Math.floor(k / MAP); walkers.push({ i, j, ti: i, tj: j, pi: i, pj: j, look: { skin: pick(SKIN), hair: pick(HAIR), hs: Math.floor(R() * 5), shirt: pick(SHIRT), pants: '#2c3350' }, ph: R() * 10, ox: (R() - 0.5) * 14, oy: (R() - 0.5) * 6 }); }
+  if (walkers.length > want) walkers.length = want;
+  const sp = dt * 0.9 * Math.max(speed, 0.0001) * (speed ? 1 : 0);
+  for (const w of walkers) {
+    w.emT = (w.emT ?? 3 + R() * 25) - dt;
+    if (w.emT <= 0) { if (w.em) { w.em = null; w.emT = 8 + R() * 25; } else { w.em = walkerEmote(); w.emT = 2.5; } }
+    if (!inMap(w.ti, w.tj) || city.tiles[idx(w.ti, w.tj)] !== 1) { const k = pick(roads); w.i = w.ti = k % MAP; w.j = w.tj = Math.floor(k / MAP); }
+    const di = w.ti - w.i, dj = w.tj - w.j, d = Math.hypot(di, dj);
+    if (d < 0.02) {
+      w.i = w.ti; w.j = w.tj;
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [w.i + a, w.j + b]).filter(([a, b]) => inMap(a, b) && city.tiles[idx(a, b)] === 1);
+      const fwd = opts.filter(([a, b]) => a !== w.pi || b !== w.pj);
+      const nx = pick(fwd.length ? fwd : opts.length ? opts : [[w.i, w.j]]);
+      w.pi = w.i; w.pj = w.j; w.ti = nx[0]; w.tj = nx[1];
+    } else { const m = Math.min(1, sp / d); w.i += di * m; w.j += dj * m; }
+  }
+}
+function drawNotes(dt, screenSpace) {
+  for (const n of notes) { if (!!n.inside !== screenSpace) continue; n.life -= dt; n.y -= dt * 24; n.x += Math.sin(n.life * 3) * dt * 12 + (n.vx || 0) * dt; }
+  notes = notes.filter(n => n.life > 0);
+  ctx.textAlign = 'center';
+  for (const n of notes) { if (!!n.inside !== screenSpace) continue; ctx.globalAlpha = Math.min(1, n.life); ctx.fillStyle = '#ffe14f'; ctx.font = `700 ${screenSpace ? 22 : 14}px Segoe UI`; ctx.fillText(n.life > 1.5 ? '♪' : '♫', n.x, n.y); }
+  ctx.globalAlpha = 1;
+}
+function drawCity(t, dt) {
+  const z = cam.z, nf = nightF();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, mix('#8fd0f5', '#0d1230', nf)); sky.addColorStop(1, mix('#d8f0ff', '#1d2450', nf));
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * cam.x, DPR * cam.y);
+  // earth slab under the map
+  const Np = tc(0, 0), Ep = tc(MAP - 1, 0), Sp = tc(MAP - 1, MAP - 1), Wp = tc(0, MAP - 1), dep = 18;
+  poly(ctx, [Wp.x - TW / 2, Wp.y, Sp.x, Sp.y + TH / 2, Sp.x, Sp.y + TH / 2 + dep, Wp.x - TW / 2, Wp.y + dep], '#7a5a3a');
+  poly(ctx, [Sp.x, Sp.y + TH / 2, Ep.x + TW / 2, Ep.y, Ep.x + TW / 2, Ep.y + dep, Sp.x, Sp.y + TH / 2 + dep], '#5e4329');
+  for (let j = 0; j < MAP; j++) for (let i = 0; i < MAP; i++) drawGround(ctx, i, j);
+  // service range preview
+  const rangeB = TYPES[tool] && TYPES[tool].radius && hoverTile ? { x: hoverTile.i, y: hoverTile.j, r: TYPES[tool].radius } : sel && TYPES[sel.type].radius ? { x: sel.x, y: sel.y, r: radiusOf(sel) } : null;
+  if (rangeB) for (let j = rangeB.y - rangeB.r; j <= rangeB.y + rangeB.r; j++) for (let i = rangeB.x - rangeB.r; i <= rangeB.x + rangeB.r; i++) if (inMap(i, j)) diamond(ctx, i, j, 'rgba(255,225,79,.13)');
+  // power overlay while building power stuff (or looking at a generator): yellow = powered, red = dark
+  const showPower = tool === 'wire' || tool === 'power' || tool === 'wind' || (sel && (sel.type === 'power' || sel.type === 'wind'));
+  if (showPower) {
+    for (const b of city.buildings) if (powerUse(b)) diamond(ctx, b.x, b.y, b._power ? 'rgba(255,225,79,.4)' : 'rgba(255,70,70,.4)');
+    for (let k = 0; k < city.wires.length; k++) if (city.wires[k]) diamond(ctx, k % MAP, (k / MAP) | 0, powerGrid[k] ? 'rgba(255,225,79,.25)' : 'rgba(255,70,70,.2)', null, 0.5);
+  }
+  if (sel) { ctx.lineWidth = 2.5; diamond(ctx, sel.x, sel.y, null, '#ffe14f', 1.05); ctx.lineWidth = 1; }
+  // hover / ghost
+  if (hoverTile && inMap(hoverTile.i, hoverTile.j) && tool !== 'select') {
+    const { i, j } = hoverTile, k = idx(i, j);
+    const ok = tool === 'bulldoze' ? (bAt[k] || city.tiles[k] || city.wires[k]) : tool === 'wire' ? !bAt[k] && !city.wires[k] : !bAt[k] && city.tiles[k] !== 1;
+    diamond(ctx, i, j, ok ? (tool === 'bulldoze' ? 'rgba(255,80,80,.35)' : 'rgba(120,255,140,.35)') : 'rgba(255,80,80,.35)', '#fff');
+  }
+  const objs = [];
+  for (let k = 0; k < city.tiles.length; k++) if (city.tiles[k] === 2) objs.push({ d: (k % MAP) + Math.floor(k / MAP), tree: k });
+  for (const b of city.buildings) objs.push({ d: b.x + b.y + 0.1, b });
+  for (const w of walkers) objs.push({ d: w.i + w.j + 0.05, w });
+  for (let k = 0; k < city.wires.length; k++) if (city.wires[k]) objs.push({ d: (k % MAP) + Math.floor(k / MAP) + 0.03, pole: k });
+  objs.sort((a, b) => a.d - b.d);
+  for (const o of objs) {
+    if (o.tree !== undefined) { const p = tc(o.tree % MAP, Math.floor(o.tree / MAP)); tree(ctx, p.x, p.y + 4, 0.9 + (hash(o.tree) % 4) * 0.08); }
+    else if (o.pole !== undefined) drawPole(ctx, o.pole);
+    else if (o.b) drawBuilding(ctx, o.b, t);
+    else drawWalker(ctx, o.w, t);
+  }
+  drawCables(ctx, showPower);
+  if (hoverTile && TYPES[tool] && (TYPES[tool].song || tool === 'wind') && inMap(hoverTile.i, hoverTile.j) && !bAt[idx(hoverTile.i, hoverTile.j)] && city.tiles[idx(hoverTile.i, hoverTile.j)] !== 1) {
+    ctx.globalAlpha = 0.55; drawBuilding(ctx, { x: hoverTile.i, y: hoverTile.j, type: tool, level: 1, paint: '#ffffff', res: [], items: [], id: -1, _road: false }, t); ctx.globalAlpha = 1;
+  }
+  // night
+  if (nf > 0) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = `rgba(10,14,48,${nf * 0.5})`; ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * cam.x, DPR * cam.y);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = nf;
+    for (const b of city.buildings) drawBuilding(ctx, b, t, true);
+    for (let k = 0; k < city.tiles.length; k++) if (city.tiles[k] === 1 && (k * 7) % 5 === 0) { const p = tc(k % MAP, Math.floor(k / MAP)); const gr = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 22); gr.addColorStop(0, 'rgba(255,200,120,.35)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = gr; ctx.fillRect(p.x - 22, p.y - 22, 44, 44); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  // status bubbles + music notes
+  for (const b of city.buildings) {
+    if (!TYPES[b.type].song || b._top === undefined) continue;
+    const p = tc(b.x, b.y);
+    let ic = null;
+    if (!b._road) ic = '⚠️';
+    else if (b._power === false && powerUse(b)) ic = '⚡';
+    else if (b.type === 'house' && b.res.length && b.res.reduce((s, r) => s + r.happy, 0) / b.res.length < 32) ic = '😠';
+    else if (b.type !== 'house' && b.type !== 'office' && b.type !== 'power' && !b._staff) ic = '💤';
+    if (ic) { const bob = Math.sin(t * 3 + b.id) * 2; circ(ctx, p.x, b._top - 6 + bob, 9, '#fff'); ctx.font = '11px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText(ic, p.x, b._top - 2 + bob); }
+    if (Music.cur === b && R() < dt * 2.5) notes.push({ x: p.x + (R() - 0.5) * 16, y: b._top, life: 2.2 });
+  }
+  drawNotes(dt, false);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const cb = Sing.cityBubble;
+  if (cb && performance.now() < cb.until && Music.cur === cb.b && cb.b._top !== undefined) {
+    const p = tc(cb.b.x, cb.b.y), sx = p.x * z + cam.x, sy = (cb.b._top - 12) * z + cam.y;
+    ctx.font = 'italic 600 13px Segoe UI'; ctx.textAlign = 'center';
+    const lines = wrapText(ctx, '♪ ' + cb.text + ' ♪', 220), w = Math.max(ctx.measureText(cb.who + ' sings').width, ...lines.map(l => ctx.measureText(l).width)) + 20, hh = 24 + lines.length * 17;
+    rr(ctx, sx - w / 2, sy - hh - 8, w, hh, 12, '#5b3fd6'); poly(ctx, [sx - 6, sy - 9, sx + 6, sy - 9, sx, sy], '#5b3fd6');
+    ctx.fillStyle = '#c9bcff'; ctx.font = '600 11px Segoe UI'; ctx.fillText('🎤 ' + cb.who + ' sings', sx, sy - hh + 7);
+    ctx.fillStyle = '#fff'; ctx.font = 'italic 600 13px Segoe UI'; lines.forEach((l, k) => ctx.fillText(l, sx, sy - hh + 25 + k * 17));
+  }
+}
+
+function drawMenuBg(t) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1b1442'); g.addColorStop(1, '#0c2a3a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // skyline equaliser
+  const n = Math.ceil(W / 34);
+  for (let k = 0; k < n; k++) {
+    const h = 60 + (hash('s' + k) % 160) + Math.sin(t * 2 + k * 0.7) * 18 * ((hash('e' + k) % 3) / 2);
+    rr(ctx, k * 34, H - h, 28, h + 10, 4, `hsla(${250 + (k * 7) % 80},45%,${18 + (hash(k) % 10)}%,1)`);
+    for (let y = H - h + 10; y < H - 10; y += 14) if (hash(k * 99 + y) % 3) { ctx.fillStyle = `rgba(255,214,120,${0.25 + 0.2 * Math.sin(t + k + y)})`; ctx.fillRect(k * 34 + 7, y, 5, 6); ctx.fillRect(k * 34 + 16, y, 5, 6); }
+  }
+}
+
+// =====================================================================
+//  input
+// =====================================================================
+let mouse = { x: 0, y: 0, down: false, btn: 0, sx: 0, sy: 0, moved: false, cx: 0, cy: 0 }, lastClick = 0;
+const keys = {};
+function onCanvas(e) { return e.target === cv; }
+let ptrDown = false;
+addEventListener('pointerdown', e => {
+  ptrDown = true;
+  Synth.ensure();
+  if (SP.player && !window.__activated) { window.__activated = true; try { SP.player.activateElement(); } catch (er) { } }
+  if (!e.target.closest('#pop')) hidePop();
+  if (!onCanvas(e)) return;
+  mouse.down = true; mouse.btn = e.button; mouse.sx = e.clientX; mouse.sy = e.clientY; mouse.moved = false; mouse.cx = cam.x; mouse.cy = cam.y;
+  if (mode === 'city' && e.button === 0 && (tool === 'road' || tool === 'bulldoze' || tool === 'wire')) applyTool(true);
+});
+addEventListener('pointermove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  if (mouse.down && Math.hypot(e.clientX - mouse.sx, e.clientY - mouse.sy) > 5) mouse.moved = true;
+  if (mode === 'city') {
+    hoverTile = onCanvas(e) ? toTile(e.clientX, e.clientY) : null;
+    if (mouse.down && (mouse.btn !== 0 || tool === 'select' || TYPES[tool] && TYPES[tool].song || tool === 'park' || tool === 'wind')) { if (mouse.moved) { cam.x = mouse.cx + e.clientX - mouse.sx; cam.y = mouse.cy + e.clientY - mouse.sy; } }
+    else if (mouse.down && mouse.btn === 0) applyTool(false);
+    const b = hoverTile && inMap(hoverTile.i, hoverTile.j) ? bAt[idx(hoverTile.i, hoverTile.j)] : null;
+    if (b && !mouse.down) showTip(`<b>${TYPES[b.type].icon} ${esc(b.name)}</b>${b.track ? `<br>♪ ${esc(b.track.name)} — <span class="muted">${esc(b.track.artist)}</span>` : ''}${b.type === 'house' ? `<br>👥 ${b.res.length}/${capOf(b)}` : ''}${powerUse(b) && b._power === false ? '<br><span class="bad">⚡ No power</span>' : ''}${powerOut(b) ? `<br>⚡ Makes ${powerOut(b)}` : ''}`, e.clientX, e.clientY);
+    else if (TYPES[tool] && !mouse.down && hoverTile && onCanvas(e)) showTip(`${TYPES[tool].icon} <b>${TYPES[tool].name}</b> ${money(TYPES[tool].cost)}<br><span class="muted">${esc(TYPES[tool].desc)}</span>`, e.clientX, e.clientY);
+    else showTip(null);
+  } else if (mode === 'inside' && inside) {
+    const g = room(); hoverSlot = null;
+    if (onCanvas(e)) for (const slot of [...SLOTS_FRONT, ...SLOTS_BACK, ...SLOTS_WALL]) {
+      if (!unlocked(inside, slot) || !slotHit(g, slot, e.clientX, e.clientY)) continue;
+      const it = itemAt(inside, slot);
+      if (placing ? (!it && ITEMS[placing].slot === (slot[0] === 'w' ? 'wall' : 'floor')) : !!it || insideTab === 'refurb') { hoverSlot = slot; break; }
+    }
+    const it = hoverSlot && itemAt(inside, hoverSlot);
+    const pp = personAt(e.clientX, e.clientY);
+    if (pp && !placing) showTip(`<b>${esc(pp.r.name)}</b>${pp.r.trait ? ' · ' + esc(TRAITS[pp.r.trait].name) : ''}<br>${moodFace(pp.r.happy)} ${Math.round(pp.r.happy)}% happy`, e.clientX, e.clientY);
+    else if (it) { const I = ITEMS[it.id]; const fans = inside.res.filter(r => r.prefs.likes.includes(it.id)).map(r => r.name.split(' ')[0]), haters = inside.res.filter(r => r.prefs.dislike === it.id).map(r => r.name.split(' ')[0]); showTip(`<b>${esc(I.name)}</b> · ${STYLES[I.style]}<br>${Object.entries(I.give).map(([g2, v]) => GIVE_IC[g2] + ' +' + v).join(' ')}${fans.length ? `<br>❤️ ${esc(fans.join(', '))}` : ''}${haters.length ? `<br><span class="bad">👎 ${esc(haters.join(', '))}</span>` : ''}<br><span class="muted">Click to ${it.id === 'painting' ? 'paint or sell' : 'sell'}</span>`, e.clientX, e.clientY); }
+    else if (placing && hoverSlot) showTip(`Place <b>${esc(ITEMS[placing].name)}</b> for ${money(ITEMS[placing].cost)}`, e.clientX, e.clientY);
+    else showTip(null);
+    cv.style.cursor = hoverSlot || pp ? 'pointer' : 'default';
+  }
+});
+addEventListener('pointerup', e => {
+  ptrDown = false;
+  if (!mouse.down) return;
+  mouse.down = false;
+  if (mouse.moved || !onCanvas(e)) return;
+  const now = performance.now(), dbl = now - lastClick < 330; lastClick = now;
+  if (mode === 'city') {
+    if (mouse.btn !== 0) { tool = 'select'; renderTools(); return; }
+    const tt = toTile(e.clientX, e.clientY); if (!inMap(tt.i, tt.j)) { select(null); return; }
+    const b = bAt[idx(tt.i, tt.j)];
+    if (tool === 'select') { if (b && dbl && b === sel && b.track) enter(b); else select(b); }
+    else if (TYPES[tool] && tool !== 'road' && tool !== 'wire') { if (tool === 'park' || tool === 'wind') placeSimple(tool, tt.i, tt.j); else placeBuilding(tool, tt.i, tt.j); renderTop(); }
+  } else if (mode === 'inside' && inside) insideClick(e.clientX, e.clientY);
+});
+function applyTool(first) {
+  if (!hoverTile && first) hoverTile = toTile(mouse.sx, mouse.sy);
+  const tt = first ? toTile(mouse.sx, mouse.sy) : hoverTile; if (!tt) return;
+  if (tool === 'road') placeRoad(tt.i, tt.j);
+  else if (tool === 'wire') placeWire(tt.i, tt.j);
+  else if (tool === 'bulldoze') bulldoze(tt.i, tt.j);
+  renderTop();
+}
+function personAt(mx, my) {
+  for (const p of [...people].sort((a, c) => c.v - a.v)) if (p._x !== undefined && Math.abs(mx - p._x) < p._s * 0.2 && my < p._y && my > p._y - p._s * 0.95) return p;
+  return null;
+}
+function insideClick(mx, my) {
+  const b = inside, g = room();
+  const pp = personAt(mx, my);
+  if (pp && !placing && !pp.visitor) { selRes = pp.r.id; insideTab = 'people'; poke(pp); renderInsidePanel(); const el = document.querySelector(`.res[data-id="${pp.r.id}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (!hoverSlot) { if (placing) { placing = null; renderInsidePanel(); } return; }
+  const it = itemAt(b, hoverSlot);
+  if (placing && !it) {
+    const I = ITEMS[placing];
+    if (!spend(I.cost)) return;
+    const ni = { slot: hoverSlot, id: placing };
+    b.items.push(ni);
+    const placed = placing;
+    if (placing === 'painting') { placing = null; afterRefurb(b, { k: 'item', id: placed }); paintEditor(b, ni); return; }
+    if (city.money < I.cost) placing = null;
+    afterRefurb(b, { k: 'item', id: placed });
+  } else if (it) {
+    const I = ITEMS[it.id], pop = $('#pop');
+    pop.innerHTML = `<b>${esc(I.name)}</b>${it.id === 'painting' ? '<button class="primary" id="popPaint">🖌️ Paint it</button>' : ''}<button class="warn" id="popSell">Sell for ${money(I.cost / 2)}</button><button id="popCancel">Keep it</button>`;
+    pop.style.left = Math.min(mx, W - 200) + 'px'; pop.style.top = Math.min(my, H - 120) + 'px'; pop.classList.remove('hidden');
+    $('#popSell').onclick = () => { b.items = b.items.filter(x => x !== it); city.money += Math.round(I.cost / 2); sfx('coin'); hidePop(); renderInsideTop(); afterRefurb(b, { k: 'sell', id: it.id }); };
+    $('#popCancel').onclick = hidePop;
+    if ($('#popPaint')) $('#popPaint').onclick = () => { hidePop(); paintEditor(b, it); };
+  }
+}
+addEventListener('wheel', e => {
+  if (mode !== 'city' || !onCanvas(e)) return;
+  const z0 = cam.z, z1 = clamp(z0 * (e.deltaY < 0 ? 1.12 : 1 / 1.12), 0.45, 2.6);
+  cam.x = e.clientX - (e.clientX - cam.x) * z1 / z0; cam.y = e.clientY - (e.clientY - cam.y) * z1 / z0; cam.z = z1;
+}, { passive: true });
+addEventListener('contextmenu', e => { if (onCanvas(e)) e.preventDefault(); });
+addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') $('#modal').classList.add('hidden'); return; }
+  if (!$('#modal').classList.contains('hidden')) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && window.__paintUndo) { window.__paintUndo(); e.preventDefault(); }
+    else if (e.key === 'Escape') { $('#modal').classList.add('hidden'); window.__paintUndo = null; }
+    return;
+  }
+  if (mode === 'city') {
+    const n = e.key.length === 1 ? TOOL_KEYS.indexOf(e.key) : -1; if (n >= 0 && n < TOOLS.length) { tool = TOOLS[n]; renderTools(); }
+    if (e.key === 'Escape') { if (tool !== 'select') { tool = 'select'; renderTools(); } else select(null); }
+    if (e.key === ' ') { speed = speed ? 0 : 1; renderTop(); e.preventDefault(); }
+    if ((e.key === 'e' || e.key === 'E') && sel && sel.track) enter(sel);
+  } else if (mode === 'inside') {
+    if (e.key === 'Escape') { if (placing) { placing = null; renderInsidePanel(); } else if (!$('#pop').classList.contains('hidden')) hidePop(); else exitInside(); }
+  }
+});
+addEventListener('keyup', e => { keys[e.key] = false; });
+
+// =====================================================================
+//  main loop
+// =====================================================================
+let lastT = performance.now(), hudT = 0, panelT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  const t = now / 1000;
+  if (mode === 'city' || mode === 'inside') {
+    if (city) {
+      simAcc += dt * speed * (mode === 'inside' ? 1 : 1);
+      while (simAcc >= 1) { simAcc -= 1; simHour(); }
+      if (mode === 'city') {
+        const ps = 420 * dt / cam.z;
+        if (keys.w || keys.W || keys.ArrowUp) cam.y += ps * cam.z; if (keys.s || keys.S || keys.ArrowDown) cam.y -= ps * cam.z;
+        if (keys.a || keys.A || keys.ArrowLeft) cam.x += ps * cam.z; if (keys.d || keys.D || keys.ArrowRight) cam.x -= ps * cam.z;
+        updateWalkers(dt); drawCity(t, dt);
+      } else drawInterior(t, dt);
+      Sing.tick(dt);
+      hudT += dt; panelT += dt;
+      if (hudT > 0.5) { hudT = 0; if (mode === 'city') { renderTop(); } else renderInsideTop(); }
+      if (panelT > 2) { panelT = 0; if (mode === 'city' && sel && !ptrDown) renderSide(); if (mode === 'inside' && insideTab === 'people' && !ptrDown) renderInsidePanel(); }
+      if (now - lastSave > 15000) saveCity();
+    }
+  } else drawMenuBg(t);
+  requestAnimationFrame(frame);
+}
+
+// =====================================================================
+//  boot
+// =====================================================================
+async function boot() {
+  try { const v = parseFloat(localStorage.getItem('rc.vol')); if (v >= 0 && v <= 1) Music.vol = v; } catch (e) { }
+  try { SP.refresh = localStorage.getItem('rc.refresh') || ''; } catch (e) { }
+  Lyrics.init();
+  if (!SP.clientId) { const s = await Store.load('settings'); SP.clientId = (s && s.clientId) || DEFAULT_CLIENT_ID; }
+  renderSetup();
+  setMode('title');
+  requestAnimationFrame(frame);
+  if (SP.refresh) { try { await spAccess(); openCities(); } catch (e) { SP.refresh = ''; try { localStorage.removeItem('rc.refresh'); } catch (er) { } toast('Your Spotify login expired - connect again.'); } }
+}
+$('#btnLogout').onclick = () => { SP.refresh = ''; SP.access = ''; playlistsCache = null; try { localStorage.removeItem('rc.refresh'); } catch (e) { } if (SP.player) SP.player.disconnect(); SP.player = null; SP.sdkReady = false; window.__sdkLoading = false; setMode('title'); renderSetup(); };
+boot();
+</script>
+</body>
+</html>
