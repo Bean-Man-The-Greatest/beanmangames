@@ -1,11 +1,11 @@
-:root{--bg:#fff0ec;--card:#ffd8cf;--ink:#5a2b25;--soft:#a1645a;--accent:#e9705c;--lite:#c4523f}
+:root{--bg:#ffe8ee;--card:#ffcbd8;--ink:#5c2234;--soft:#a65a72;--accent:#f26b86;--lite:#d24a68}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
 header{text-align:center;padding:48px 16px 24px}
 h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);color:var(--accent)}
 header p{color:var(--soft);margin:8px 0 0}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;max-width:1200px;margin:0 auto;padding:16px 16px 56px}
-article{background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(201,90,70,.12)}
+article{background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(210,74,104,.14)}
 h2{margin:0 0 6px;font-size:1.25rem}
 .note{margin:0 0 8px;color:var(--lite);font-size:.85rem}
 .btns{display:flex;gap:10px;margin-top:auto;padding-top:10px}
