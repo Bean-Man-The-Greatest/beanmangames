@@ -1,4 +1,4 @@
-:root{--bg:#14122b;--card:#221f45;--ink:#fff;--soft:#c9c6ef;--accent:#ffd23f;--lite:#7fd8ff}
+:root{--bg:#ff7dd6;--card:#873976;--ink:#fff;--soft:#8680cf;--accent:#e23fff;--lite:#310cc7}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
 header{text-align:center;padding:48px 16px 24px}
